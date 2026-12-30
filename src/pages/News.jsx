@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useState } from "react";
+import { mdiBullhornOutline, mdiChevronRight, mdiPlus, mdiTrashCanOutline } from "@mdi/js";
+import { useAuth } from "../lib/auth";
+import { api, fetchMinistries } from "../lib/api";
+import { useLoad } from "../lib/useLoad";
+import { dedupeById, formatInstant, todayISO, toISODate } from "../lib/format";
+import { NEWS_TYPES, newsMeta } from "../lib/meta";
+import { lower } from "../lib/terms";
+import { Badge, Button, Dialog, Empty, ErrorBanner, Field, Icon, ImageInput, Input, Loading, PageHeader, Search, Select, Textarea, Tile, useAction, useConfirm } from "../components/ui";
+
+const PAGE = 50;
+const isExpired = (n) => !!n.expiresAt && new Date(n.expiresAt) < new Date();
+
+function Form({ post, ministries, onClose, onSaved }) {
+  const { churchId, terms } = useAuth();
+  const confirm = useConfirm();
+  const [busy, run] = useAction();
+  const [uploading, setUploading] = useState(false);
+  const initialExpiry = post?.expiresAt ? toISODate(new Date(post.expiresAt)) : "";
+  const [f, setF] = useState({ title: post?.title || "", content: post?.content || "", type: post ? Object.keys(NEWS_TYPES).find((k) => NEWS_TYPES[k] === newsMeta(post.type)) : "GENERAL", target: post?.targetDepartmentId || "", expires: initialExpiry, coverUrl: post?.coverUrl || null });
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const meta = newsMeta(f.type);
+  const targets = f.target && !ministries.some((m) => m.id === f.target) ? [{ id: f.target, name: post.targetDepartmentName || "Equipe excluída" }, ...ministries] : ministries;
+
+  const save = () => run(async () => {
+    const body = {
+      churchId, title: f.title.trim(), content: f.content.trim(), type: f.type, coverUrl: f.coverUrl,
+      targetDepartmentId: f.target || null, targetDepartmentName: targets.find((m) => m.id === f.target)?.name || null,
+    };
+    // Vale até o fim do dia escolhido. Se a data não mudou, o horário original é mantido.
+    if (f.expires !== initialExpiry) body.expiresAt = f.expires ? new Date(`${f.expires}T23:59:59`).toISOString() : null;
+    await api(post ? `/news/${post.id}` : "/news", { method: post ? "PATCH" : "POST", body });
+    onSaved();
+  }, post ? "Alterações salvas." : "Publicado.");
+
+  const remove = async () => {
+    if (!(await confirm({ title: "Excluir publicação?", action: "Excluir", text: `"${post.title}" deixa de aparecer no app. Não dá para desfazer.` }))) return;
+    run(async () => { await api(`/news/${post.id}`, { method: "DELETE", query: { churchId } }); onSaved(); }, "Publicação excluída.");
+  };
+
+  return (
+    <Dialog title={post ? `Editar ${lower(terms.newsOne)}` : `Publicar ${lower(terms.newsOne)}`} color={meta.color} onClose={onClose} onSubmit={save}
+      footer={<>{post && <Button className="push" variant="danger-text" icon={mdiTrashCanOutline} disabled={busy} onClick={remove}>Excluir</Button>}<Button variant="outline" onClick={onClose}>Cancelar</Button><Button type="submit" loading={busy} disabled={uploading}>{post ? "Salvar" : "Publicar"}</Button></>}>
+      <div className="form-grid">
+        <Field label="Título"><Input required minLength={3} maxLength={120} value={f.title} onValue={set("title")} /></Field>
+        <Field className="s6" label="Tipo"><Select value={f.type} onValue={set("type")}>{Object.entries(NEWS_TYPES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select></Field>
+        <Field className="s6" label="Para quem"><Select value={f.target} onValue={set("target")}><option value="">Toda a igreja</option>{targets.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+        <Field label="Mensagem" hint={post ? null : "Quem recebe é avisado por notificação no app assim que você publicar."}><Textarea required minLength={3} rows={6} value={f.content} onValue={set("content")} /></Field>
+        <Field className="s6" label="Mostrar até (opcional)" hint="Depois deste dia, sai do app."><Input type="date" min={initialExpiry && initialExpiry < todayISO() ? undefined : todayISO()} value={f.expires} onValue={set("expires")} /></Field>
+        <div className="s6"><ImageInput label="Imagem (opcional)" value={f.coverUrl} onValue={set("coverUrl")} onBusy={setUploading} /></div>
+      </div>
+    </Dialog>
+  );
+}
+
+export default function News() {
+  const { churchId, terms } = useAuth();
+  const [q, setQ] = useState("");
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("");
+  const [open, setOpen] = useState(null);
+  const [more, setMore] = useState([]);
+  const [loadingMore, run] = useAction();
+  const ministries = useLoad(() => fetchMinistries(churchId), [churchId]);
+  const fetchPage = useCallback((skip) => api("/news", { query: { churchId, q: search, type, take: PAGE, skip, includeExpired: true } }), [churchId, search, type]);
+  const first = useLoad(() => { setMore([]); return fetchPage(0); }, [churchId, search, type]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(q.trim()), 350);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const items = dedupeById([...(first.data?.data || []), ...more]);
+  const total = first.data?.pagination.total || 0;
+  const add = <Button icon={mdiPlus} disabled={!ministries.data} onClick={() => setOpen({})}>Publicar {lower(terms.newsOne)}</Button>;
+
+  return (
+    <>
+      <PageHeader title={terms.news} subtitle="Comunicados que aparecem no app e chegam por notificação.">{add}</PageHeader>
+      <div className="toolbar">
+        <Search value={q} onValue={setQ} placeholder="Buscar por título ou texto" />
+        <Select value={type} onValue={setType} aria-label="Tipo"><option value="">Todos os tipos</option>{Object.entries(NEWS_TYPES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select>
+        {first.data && <span className="muted small" role="status">{total === 1 ? "1 publicação" : `${total} publicações`}</span>}
+      </div>
+      {ministries.error && <ErrorBanner error={ministries.error} onRetry={ministries.reload} />}
+      {first.error ? <ErrorBanner error={first.error} onRetry={first.reload} /> : !first.data ? <Loading /> : !items.length ? (
+        <Empty icon={mdiBullhornOutline} title={search || type ? "Nada encontrado" : "Nenhuma publicação ainda"} action={search || type ? null : add}>{search || type ? "Tente outra busca ou outro tipo." : "O que você publicar aqui aparece no app de todos."}</Empty>
+      ) : (
+        <div className="stack">
+          <div className="card" style={{ overflow: "hidden" }}>
+            {items.map((n) => {
+              const m = newsMeta(n.type);
+              return (
+                <button key={n.id} type="button" className={`news-row click ${isExpired(n) ? "faded" : ""}`} style={{ "--c": m.color }} disabled={!ministries.data} onClick={() => setOpen({ post: n })}>
+                  <span className="bar" /><Tile icon={m.icon} color={m.color} small />
+                  <span className="grow">
+                    <span className="row tight wrap"><Badge color={m.color}>{m.label}</Badge>{isExpired(n) && <Badge color="#E84D4D">Expirado</Badge>}{n.targetDepartmentName && <Badge>{n.targetDepartmentName}</Badge>}</span>
+                    <span className="title" style={{ display: "block", marginTop: 2 }}>{n.title}</span>
+                    <span className="muted small clamp">{n.content}</span>
+                    <span className="muted small">{[formatInstant(n.publishedAt), n.createdByName && `por ${n.createdByName}`, n.expiresAt && !isExpired(n) && `até ${formatInstant(n.expiresAt)}`].filter(Boolean).join(" • ")}</span>
+                  </span>
+                  <Icon path={mdiChevronRight} />
+                </button>
+              );
+            })}
+          </div>
+          {items.length < total && <div style={{ textAlign: "center" }}><Button variant="outline" loading={loadingMore} onClick={() => run(async () => { const p = await fetchPage(items.length); setMore((s) => [...s, ...p.data]); })}>Carregar mais</Button></div>}
+        </div>
+      )}
+      {open && <Form post={open.post} ministries={ministries.data} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); first.reload(); setMore([]); }} />}
+    </>
+  );
+}

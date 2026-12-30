@@ -1,0 +1,80 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
+} from "firebase/auth";
+import { auth } from "./firebase";
+import { api } from "./api";
+import { buildTerms } from "./terms";
+
+const Ctx = createContext(null);
+export const useAuth = () => useContext(Ctx);
+
+const isManager = (role) => role === "OWNER" || role === "ADMIN";
+
+const FIREBASE_ERRORS = {
+  "auth/invalid-credential": "E-mail ou senha incorretos.",
+  "auth/wrong-password": "E-mail ou senha incorretos.",
+  "auth/user-not-found": "E-mail ou senha incorretos.",
+  "auth/invalid-email": "Digite um e-mail válido.",
+  "auth/user-disabled": "Esta conta foi desativada.",
+  "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+  "auth/network-request-failed": "Sem conexão. Verifique sua internet.",
+  "auth/popup-blocked": "O navegador bloqueou a janela do Google. Libere pop-ups para este site.",
+  "auth/operation-not-allowed": "O login com Google ainda não está ativado. Entre com e-mail e senha.",
+  "auth/unauthorized-domain": "Este endereço ainda não foi autorizado no Firebase.",
+  "auth/account-exists-with-different-credential": "Este e-mail já usa outro tipo de login.",
+};
+export const authErrorMessage = (e) => FIREBASE_ERRORS[e?.code] || "Não foi possível entrar. Tente novamente.";
+export const isPopupCancel = (e) => ["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(e?.code);
+
+export function AuthProvider({ children }) {
+  // status: loading | signed-out | error | denied | ready
+  const [state, setState] = useState({ status: "loading" });
+
+  const load = useCallback(async () => {
+    setState((s) => (s.status === "ready" ? s : { status: "loading" }));
+    try {
+      const me = await api("/users/me");
+      const churches = (await api("/churches/mine")).filter((c) => c.myStatus === "ACTIVE" && isManager(c.myRole));
+      if (!me.activeChurchId || !isManager(me.membership?.role)) {
+        setState({ status: "denied", me, churches });
+        return;
+      }
+      const church = await api(`/churches/${me.activeChurchId}`);
+      setState({ status: "ready", me, churches, church });
+    } catch (error) {
+      if (error.status === 401) await signOut(auth);
+      else setState({ status: "error", error });
+    }
+  }, []);
+
+  useEffect(
+    () => onAuthStateChanged(auth, (user) => (user ? load() : setState({ status: "signed-out" }))),
+    [load],
+  );
+
+  // O back-end troca a igreja ativa quando um membro ativo "entra" nela de novo.
+  const switchChurch = useCallback(async (id) => {
+    await api(`/churches/${id}/join`, { method: "POST" });
+    setState({ status: "loading" });
+    await load();
+  }, [load]);
+
+  const value = useMemo(
+    () => ({
+      ...state,
+      churchId: state.church?.id,
+      role: state.me?.membership?.role,
+      terms: buildTerms(state.church?.terminology),
+      reload: load,
+      switchChurch,
+      signIn: (email, password) => signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password),
+      signInGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
+      resetPassword: (email) => sendPasswordResetEmail(auth, email.trim().toLowerCase()),
+      signOut: () => signOut(auth),
+    }),
+    [state, load, switchChurch],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

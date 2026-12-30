@@ -1,0 +1,48 @@
+# ChurchApp: painel do administrador
+
+Site para o responsável ou administrador da igreja fazer a gestão pelo computador. Usa o mesmo back-end e as mesmas contas do app.
+
+## Telas
+
+- **Painel**: números da igreja, pedidos de entrada, próximos eventos, avisos e aniversariantes
+- **Relatórios**: presença, visitantes e decisões por mês, com exportação para planilha
+- **Membros**: busca, aprovação de pedidos, nível de acesso, bloqueio, aniversariantes e exportação
+- **Células**: cadastro, participantes e presença nas reuniões
+- **Ministérios**: cadastro, equipe e função de cada pessoa
+- **Eventos**: cadastro, escala, quem pode ver, fotos e resultados
+- **Avisos**: publicação por tipo e público, com data para sair do app
+- **Dados da igreja**: perfil, contribuição (PIX e banco) e termos personalizados
+
+Só entram contas com nível **Responsável** ou **Administrador**. Quem garante isso é o back-end, em cada ação.
+
+## Rodar no computador
+
+Requer Node 22.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra http://localhost:5173 e entre com a conta do app. **O site já aponta para a API de produção**, então o que você mudar vale para a igreja de verdade. Para usar outra API, copie `.env.example` para `.env.local`.
+
+## Publicar
+
+O projeto está pronto para o Firebase Hosting, no mesmo projeto Firebase do app. O endereço `churchapp-4b45e.web.app` já está autorizado para login.
+
+```bash
+npm run build
+npx firebase-tools login
+npx firebase-tools deploy --only hosting
+```
+
+A publicação substitui o que estiver hoje nesse endereço. Em outra hospedagem, publique a pasta `dist`, redirecione todas as rotas para `index.html` e adicione o domínio em Firebase > Authentication > Settings > Authorized domains.
+
+## Organização
+
+- `src/lib`: API, login, termos, permissões e formatação
+- `src/components`: componentes de interface e janelas
+- `src/pages`: uma tela por arquivo
+- `src/styles.css`: cores, tipografia e medidas do Design Manual do ChurchApp
+
+As permissões em `src/lib/meta.js` espelham `src/utils/permissions.js` do app. Mudou lá, mude aqui.
