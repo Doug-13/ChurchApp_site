@@ -924,4 +924,6 @@ export default {
   "Como podemos ajudar?": "Wie können wir helfen?",
   "Nossa equipe está disponível para te ajudar. Escolha o canal preferido abaixo.": "Unser Team hilft dir gern. Wähle unten den gewünschten Weg.",
   "Suporte ChurchApp": "ChurchApp-Support",
+  "Usar outra conta": "Anderes Konto verwenden",
+  "Esta conta não participa de nenhuma igreja. Se você já administra uma igreja no app, saia e entre com a mesma conta que usa lá.": "Dieses Konto gehört zu keiner Gemeinde. Wenn du in der App schon eine Gemeinde verwaltest, melde dich ab und mit demselben Konto wie dort wieder an.",
 };

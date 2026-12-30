@@ -154,6 +154,7 @@ textarea.input { min-height: 110px; resize: vertical; line-height: 1.6; }
 .form-grid > .s3 { grid-column: span 3; }
 .form-grid > .s8 { grid-column: span 8; }
 .search { position: relative; flex: 1 1 260px; max-width: 420px; }
+.stack > .search { flex: none; max-width: none; }
 .search .icon { position: absolute; left: 14px; top: 12px; color: var(--muted); pointer-events: none; }
 .search .input { padding-left: 42px; }
 .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
