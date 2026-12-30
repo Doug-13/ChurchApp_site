@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  mdiAccountClockOutline, mdiAccountGroupOutline, mdiBullhornOutline, mdiCakeVariantOutline, mdiCalendarPlus, mdiCalendarStar, mdiCheck,
-  mdiHomeGroup, mdiLayersOutline,
+  mdiAccountClockOutline, mdiAccountGroupOutline, mdiBullhornOutline, mdiCakeVariantOutline, mdiCalendarPlus, mdiCalendarStar, mdiCheck, mdiCheckCircle, mdiChevronRight, mdiChurch, mdiClose,
+  mdiHomeGroup, mdiLayersOutline, mdiRocketLaunchOutline,
 } from "@mdi/js";
 import { useAuth } from "../lib/auth";
 import { api, fetchMembers, fetchMinistries } from "../lib/api";
@@ -9,7 +10,7 @@ import { useLoad } from "../lib/useLoad";
 import { birthdayParts, eventWhen, formatInstant, isPastEvent } from "../lib/format";
 import { eventColor, newsMeta, ROLE_META } from "../lib/meta";
 import { lower } from "../lib/terms";
-import { Async, Avatar, Badge, Button, Empty, Icon, Loading, Tile, useAction } from "../components/ui";
+import { Async, Avatar, Badge, Button, Empty, Icon, IconButton, Loading, Tile, useAction } from "../components/ui";
 
 const Stat = ({ to, icon, color, value, label }) => (
   <Link to={to} className="card stat"><Tile icon={icon} color={color} /><div><b>{value ?? "..."}</b><span>{label}</span></div></Link>
@@ -34,6 +35,23 @@ function Pending({ state, churchId, onChange }) {
   );
 }
 
+// Guia para quem está começando, como no app. Some ao concluir ou ao fechar.
+function FirstSteps({ churchId, steps }) {
+  const key = `churchapp-passos-${churchId}`;
+  const [hidden, setHidden] = useState(() => !!localStorage.getItem(key));
+  const done = steps.filter((s) => s.done).length;
+  if (hidden || done === steps.length) return null;
+  return (
+    <section className="card" style={{ overflow: "hidden" }}>
+      <div className="steps-head"><Icon path={mdiRocketLaunchOutline} size={24} /><div className="grow"><h2>Primeiros passos</h2><div className="small">{done} de {steps.length} concluídos</div></div><IconButton icon={mdiClose} label="Fechar primeiros passos" onClick={() => { localStorage.setItem(key, "1"); setHidden(true); }} /></div>
+      <progress className="steps-bar" max={steps.length} value={done} aria-label="Primeiros passos concluídos" />
+      <ul className="list">
+        {steps.map((s) => <li key={s.to}><Tile icon={s.done ? mdiCheckCircle : s.icon} color={s.done ? "#2DBF8A" : s.color} small /><Link className="grow plain" to={s.to}><span className="strong">{s.title}</span><br /><span className="muted small">{s.text}</span></Link>{!s.done && <Icon path={mdiChevronRight} />}</li>)}
+      </ul>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { me, church, churchId, role, terms } = useAuth();
   const members = useLoad(fetchMembers, [churchId]);
@@ -49,6 +67,13 @@ export default function Dashboard() {
     ?.map((m) => ({ ...m, b: birthdayParts(m.birthday) }))
     .filter((m) => m.b?.month === now.getMonth() + 1)
     .sort((a, b) => a.b.day - b.b.day);
+  const steps = members.data && ministries.data && events.data && news.data && [
+    { to: "/igreja", icon: mdiChurch, title: "Complete o perfil da igreja", text: "Logo, horários dos cultos e contato.", done: !!(church.about || church.serviceTimes || church.logoUrl) },
+    { to: "/membros", icon: mdiAccountGroupOutline, color: "#0EA5E9", title: "Convide pessoas", text: "Envie o código da igreja pelo WhatsApp.", done: members.data.length > 1 },
+    { to: "/ministerios", icon: mdiLayersOutline, color: "#EC4899", title: `Cadastre em ${terms.ministries}`, text: "Louvor, recepção, infantil e outras equipes.", done: ministries.data.length > 0 },
+    { to: "/eventos/novo", icon: mdiCalendarStar, color: "#7C3AED", title: "Crie o primeiro evento", text: "As pessoas recebem uma notificação e podem confirmar presença.", done: events.data.length > 0 },
+    { to: "/avisos", icon: mdiBullhornOutline, color: "#2DBF8A", title: `Publique em ${terms.news}`, text: "Fale com toda a igreja ou só com uma equipe.", done: news.data.data.length > 0 },
+  ];
   const refresh = () => { pending.reload(); members.reload(); };
 
   return (
@@ -65,6 +90,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {steps && <FirstSteps key={churchId} churchId={churchId} steps={steps} />}
 
       <div className="grid stats">
         <Stat to="/membros" icon={mdiAccountGroupOutline} value={members.data?.length} label={terms.members} />

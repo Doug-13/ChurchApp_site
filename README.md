@@ -6,14 +6,23 @@ Site para o responsável ou administrador da igreja fazer a gestão pelo computa
 
 - **Painel**: números da igreja, pedidos de entrada, próximos eventos, avisos e aniversariantes
 - **Relatórios**: presença, visitantes e decisões por mês, com exportação para planilha
-- **Membros**: busca, aprovação de pedidos, nível de acesso, bloqueio, aniversariantes e exportação
+- **Membros**: busca, aprovação de pedidos, convite, nível de acesso, bloqueio e desbloqueio, aniversariantes e exportação
 - **Células**: cadastro, participantes e presença nas reuniões
 - **Ministérios**: cadastro, equipe e função de cada pessoa
 - **Eventos**: cadastro, escala, quem pode ver, fotos e resultados
 - **Avisos**: publicação por tipo e público, com data para sair do app
-- **Dados da igreja**: perfil, contribuição (PIX e banco) e termos personalizados
+- **Repertórios**: músicas em ordem, tom, links, quem pode ver, player do YouTube e texto para o WhatsApp
+- **Catálogo de músicas**: letra, cifra, tom e link, para reaproveitar nos repertórios
+- **Minhas escalas**: confirmar ou recusar participação em eventos
+- **Notificações**: as mesmas do app
+- **Meu perfil**: dados pessoais, foto, tema, senha e exclusão da conta
+- **Minhas igrejas**: criar, entrar por código ou busca e trocar a igreja ativa
+- **Dados da igreja**: perfil, contribuição (PIX com QR code e banco), termos personalizados e prévia
+- **Ajuda** e, só para quem administra o ChurchApp, **Plataforma** (igrejas sem anúncios)
 
 Só entram contas com nível **Responsável** ou **Administrador**. Quem garante isso é o back-end, em cada ação.
+
+Excluir evento e listar ou desbloquear membros dependem da branch `feat/suporte-ao-site` do back-end. Até ela ser publicada, o site avisa que a função depende da atualização do servidor.
 
 ## Rodar no computador
 

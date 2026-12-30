@@ -6,11 +6,11 @@ import {
 import { useAuth } from "../lib/auth";
 import { api, fetchMembers } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
-import { formatDate, todayISO } from "../lib/format";
+import { formatDate, matches, todayISO } from "../lib/format";
 import { BRAND } from "../lib/meta";
 import { lower } from "../lib/terms";
 import CellForm from "../components/CellForm";
-import { Async, Avatar, Badge, Banner, Button, Dialog, Empty, Field, Icon, IconButton, Input, Loading, PageHeader, PersonPicker, Textarea, useAction, useConfirm } from "../components/ui";
+import { Async, Avatar, Badge, Banner, Button, Dialog, Empty, Field, Icon, IconButton, Input, Loading, PageHeader, PersonPicker, Search, Textarea, useAction, useConfirm } from "../components/ui";
 
 const blank = (cell) => ({ meetingTime: cell.meetingTime || "", notes: "", present: new Set(), visitors: [] });
 
@@ -91,6 +91,7 @@ export default function CellDetail() {
   const [busy, run] = useAction();
   const [editing, setEditing] = useState(false);
   const [meeting, setMeeting] = useState(null);
+  const [q, setQ] = useState("");
   const cell = useLoad(() => api(`/cells/${id}`), [id]);
   const meetings = useLoad(() => api(`/cells/${id}/meetings`), [id]);
   const people = useLoad(fetchMembers, [churchId]);
@@ -137,10 +138,10 @@ export default function CellDetail() {
             <section className="card">
               <div className="card-head"><h2>Histórico de presença</h2></div>
               <Async state={meetings}>{(list) => list.length ? (
-                <div className="table-wrap"><table>
+                <>{list.length > 5 && <div style={{ padding: "0 20px 8px" }}><Search value={q} onValue={setQ} placeholder="Buscar por data ou observação" /></div>}<div className="table-wrap"><table>
                   <thead><tr><th>Data</th><th className="num">Presentes</th><th className="num">Visitantes</th></tr></thead>
-                  <tbody>{list.map((m) => <tr key={m.id} className="click" onClick={() => setMeeting({ date: m.meetingDateLabel })}><td><button type="button" className="link-cell">{formatDate(m.meetingDateLabel)}</button>{m.createdBy?.name && <div className="muted small">por {m.createdBy.name}</div>}</td><td className="num">{m.summary.total}</td><td className="num">{m.summary.visitantes}</td></tr>)}</tbody>
-                </table></div>
+                  <tbody>{list.filter((m) => matches(q, formatDate(m.meetingDateLabel), m.meetingDateLabel.split("-").reverse().join("/"), m.meetingTime, m.notes)).map((m) => <tr key={m.id} className="click" onClick={() => setMeeting({ date: m.meetingDateLabel })}><td><button type="button" className="link-cell">{formatDate(m.meetingDateLabel)}</button>{m.createdBy?.name && <div className="muted small">por {m.createdBy.name}</div>}{m.notes && <div className="muted small clamp">{m.notes}</div>}</td><td className="num">{m.summary.total}</td><td className="num">{m.summary.visitantes}</td></tr>)}</tbody>
+                </table></div></>
               ) : <Empty icon={mdiCalendarCheckOutline} title="Nenhum registro ainda">Registre a presença para acompanhar o grupo.</Empty>}</Async>
             </section>
           </div>

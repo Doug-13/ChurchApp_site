@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  mdiAccountClockOutline, mdiAccountGroupOutline, mdiAccountOffOutline, mdiCakeVariantOutline, mdiCheck, mdiClose, mdiContentCopy, mdiDownload, mdiWhatsapp,
+  mdiAccountCancelOutline, mdiAccountClockOutline, mdiAccountGroupOutline, mdiAccountOffOutline, mdiCakeVariantOutline, mdiCheck, mdiClose, mdiDownload, mdiShareVariantOutline, mdiWhatsapp,
 } from "@mdi/js";
 import { useAuth } from "../lib/auth";
 import { api, fetchMembers } from "../lib/api";
@@ -10,8 +10,9 @@ import { birthdayParts, downloadCSV, formatInstant, matches, MONTHS, todayISO, w
 import { PERMISSION_GROUPS, ROLE_META } from "../lib/meta";
 import { lower } from "../lib/terms";
 import {
-  Async, Avatar, Badge, Banner, Button, Chip, Dialog, Empty, Icon, PageHeader, RoleBadge, Search, Select, Switch, Tabs, useAction, useConfirm, useToast,
+  Async, Avatar, Badge, Banner, Button, Chip, Dialog, Empty, Icon, PageHeader, RoleBadge, Search, Select, Switch, Tabs, useAction, useConfirm,
 } from "../components/ui";
+import ShareDialog from "../components/ShareDialog";
 
 const birthdayText = (iso) => {
   const b = birthdayParts(iso);
@@ -45,7 +46,7 @@ function MemberDialog({ member, onClose, onSaved }) {
   }, "Acesso atualizado.");
 
   const block = async () => {
-    const ok = await confirm({ title: `Bloquear ${member.name}?`, action: "Bloquear", text: "A pessoa perde o acesso à igreja no app na hora. Hoje não há uma opção para desbloquear, nem aqui nem no app." });
+    const ok = await confirm({ title: `Bloquear ${member.name}?`, action: "Bloquear", text: "A pessoa perde o acesso à igreja no app na hora. Você pode desfazer isso na aba Bloqueados." });
     if (ok) run(async () => { await api(`/churches/${churchId}/members/${member.userId}/block`, { method: "PATCH" }); onSaved(); }, "Acesso bloqueado.");
   };
 
@@ -149,6 +150,24 @@ function Requests({ state, onChange }) {
   );
 }
 
+function Blocked({ state, onChange }) {
+  const { churchId } = useAuth();
+  const [busy, run] = useAction();
+  return (
+    <Async state={state}>{(rows) => rows.length ? (
+      <ul className="card list">
+        {rows.map(({ user, updatedAt }) => (
+          <li key={user.id} style={{ flexWrap: "wrap" }}>
+            <Avatar name={user.name || user.email} url={user.photoUrl} />
+            <div className="grow"><div className="strong">{user.name || "Sem nome"}</div><div className="muted small">{user.email} • desde {formatInstant(updatedAt)}</div></div>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => run(async () => { await api(`/churches/${churchId}/members/${user.id}/unblock`, { method: "PATCH" }); onChange(); }, "Acesso liberado de novo.")}>Desbloquear</Button>
+          </li>
+        ))}
+      </ul>
+    ) : <Empty icon={mdiAccountCancelOutline} title="Ninguém bloqueado">Quem você bloquear aparece aqui.</Empty>}</Async>
+  );
+}
+
 function Birthdays({ state }) {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -174,20 +193,22 @@ function Birthdays({ state }) {
 
 export default function Members() {
   const { churchId, church, terms } = useAuth();
-  const toast = useToast();
+  const [inviting, setInviting] = useState(false);
   const [params, setParams] = useSearchParams();
   const tab = params.get("aba") || "ativos";
   const members = useLoad(fetchMembers, [churchId]);
   const pending = useLoad(() => api(`/churches/${churchId}/pending`), [churchId]);
-  const copy = () => navigator.clipboard.writeText(church.slug).then(() => toast("Código copiado."), () => toast(`Código da igreja: ${church.slug}`));
+  const blocked = useLoad(() => (tab === "bloqueados" ? api(`/churches/${churchId}/blocked`) : []), [churchId, tab === "bloqueados"]);
+  const invite = `Venha fazer parte da ${church.name} no ChurchApp! Baixe o app, crie sua conta e entre com o código da igreja: ${church.slug}`;
   return (
     <>
       <PageHeader title={terms.members} subtitle="As pessoas entram pelo app, com o código da igreja ou pela busca.">
-        <Button variant="outline" icon={mdiContentCopy} onClick={copy}>Código: {church.slug}</Button>
+        <Badge>Código: {church.slug}</Badge><Button icon={mdiShareVariantOutline} onClick={() => setInviting(true)}>Convidar pessoas</Button>
       </PageHeader>
       <Tabs label={terms.members} value={tab} onValue={(aba) => setParams({ aba }, { replace: true })}
-        items={[{ id: "ativos", label: "Ativos" }, { id: "pedidos", label: "Pedidos de entrada", count: pending.data?.length }, { id: "aniversarios", label: "Aniversariantes" }]} />
-      {tab === "pedidos" ? <Requests state={pending} onChange={() => { pending.reload(); members.reload(); }} /> : tab === "aniversarios" ? <Birthdays state={members} /> : <Active state={members} />}
+        items={[{ id: "ativos", label: "Ativos" }, { id: "pedidos", label: "Pedidos de entrada", count: pending.data?.length }, { id: "aniversarios", label: "Aniversariantes" }, { id: "bloqueados", label: "Bloqueados" }]} />
+      {tab === "pedidos" ? <Requests state={pending} onChange={() => { pending.reload(); members.reload(); }} /> : tab === "bloqueados" ? <Blocked state={blocked} onChange={() => { blocked.reload(); members.reload(); }} /> : tab === "aniversarios" ? <Birthdays state={members} /> : <Active state={members} />}
+      {inviting && <ShareDialog title="Convidar pessoas" text={invite} onClose={() => setInviting(false)} />}
     </>
   );
 }

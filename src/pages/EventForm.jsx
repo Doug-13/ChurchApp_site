@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { mdiChevronLeft, mdiClose } from "@mdi/js";
+import { mdiChevronLeft, mdiClose, mdiPlaylistMusicOutline, mdiPlus, mdiTrashCanOutline } from "@mdi/js";
 import { useAuth } from "../lib/auth";
 import { api, fetchMembers, fetchMinistries } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { isPastEvent, toISODate } from "../lib/format";
 import { ministryIcon } from "../lib/meta";
+import { canManageRepertoires, fetchRepertoires, REPERTOIRE_STATUS } from "../lib/music";
 import { lower } from "../lib/terms";
-import { Async, Avatar, Badge, Banner, Button, Chip, Field, GalleryInput, Icon, IconButton, ImageInput, Input, PageHeader, PersonPicker, Textarea, useAction, useToast } from "../components/ui";
+import { Async, Avatar, Badge, Banner, Button, Chip, Field, GalleryInput, Icon, IconButton, ImageInput, Input, PageHeader, PersonPicker, Textarea, useAction, useConfirm, useToast } from "../components/ui";
 
 const EVENT_ROLES = ["Direção", "Abertura", "Palavra", "Oferta", "Louvor", "Mídia", "Som", "Recepção", "Intercessão", "Apoio"];
 const ASSIGNMENT = { CONFIRMED: ["Confirmou", "#2DBF8A"], DECLINED: ["Recusou", "#E84D4D"], PENDING: ["Sem resposta", "#F5A623"] };
@@ -25,7 +26,23 @@ function toBlocks(people) {
 }
 const slim = ({ id, name, color, icon }) => ({ id, name: name ?? null, color: color ?? null, icon: icon ?? null });
 
+function EventRepertoires({ event }) {
+  const { me, churchId } = useAuth();
+  const state = useLoad(() => fetchRepertoires(churchId, { eventId: event.id }), [churchId, event.id]);
+  return (
+    <section className="card pad stack">
+      <h2>Repertórios</h2>
+      <Async state={state}>{(list) => <>
+        {list.map((r) => <Link key={r.id} className="row tight strong" to={`/repertorios/${r.id}`}><Icon path={mdiPlaylistMusicOutline} /><span className="grow truncate">{r.title}</span><Badge color={REPERTOIRE_STATUS[r.status].color}>{r.songsCount === 1 ? "1 música" : `${r.songsCount} músicas`}</Badge></Link>)}
+        {!list.length && <p className="muted">Nenhum repertório ligado a este evento.</p>}
+        {canManageRepertoires(me) && <div><Link className="btn outline sm" to={`/repertorios?evento=${event.id}`}><Icon path={mdiPlus} size={18} />Criar repertório</Link></div>}
+      </>}</Async>
+    </section>
+  );
+}
+
 function Form({ event, ministries, members }) {
+  const confirm = useConfirm();
   const { churchId, terms } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
@@ -76,6 +93,11 @@ function Form({ event, ministries, members }) {
     }, event ? "Evento atualizado." : "Evento criado.");
   };
 
+  const remove = async () => {
+    if (!(await confirm({ title: `Excluir ${event.title}?`, action: "Excluir evento", text: "A escala, as respostas e os resultados deste evento também são apagados. Não dá para desfazer." }))) return;
+    run(async () => { await api(`/churches/${churchId}/events/${event.id}`, { method: "DELETE" }); navigate("/eventos"); }, "Evento excluído.");
+  };
+
   const chips = (key) => (
     <div className="chips">{ministries.map((m) => <Chip key={m.id} icon={ministryIcon(m)} color={m.color} active={f[key].includes(m.id)} onClick={() => toggle(key, m.id)}>{m.name}</Chip>)}</div>
   );
@@ -83,7 +105,7 @@ function Form({ event, ministries, members }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(); }}>
       <PageHeader title={event ? "Editar evento" : "Criar evento"} subtitle={event ? null : "Ao salvar, quem pode ver o evento recebe uma notificação no app."}>
-        <Link className="btn outline" to="/eventos">Cancelar</Link><Button type="submit" loading={busy} disabled={uploading > 0}>{event ? "Salvar" : "Criar evento"}</Button>
+        {event && <Button variant="danger-text" icon={mdiTrashCanOutline} disabled={busy} onClick={remove}>Excluir</Button>}<Link className="btn outline" to="/eventos">Cancelar</Link><Button type="submit" loading={busy} disabled={uploading > 0}>{event ? "Salvar" : "Criar evento"}</Button>
       </PageHeader>
       <div className="split">
         <div className="stack lg">
@@ -128,6 +150,7 @@ function Form({ event, ministries, members }) {
             <div className="chips"><Chip active={f.visibility === "all"} onClick={() => set("visibility")("all")}>Toda a igreja</Chip><Chip active={f.visibility === "ministries"} onClick={() => set("visibility")("ministries")}>Só {lower(terms.ministries)}</Chip></div>
             {f.visibility === "ministries" && <>{chips("visibleIds")}<Banner kind="warn">Se você não fizer parte de um dos escolhidos, este evento também deixa de aparecer para você.</Banner></>}
           </section>
+          {event && <EventRepertoires event={event} />}
           <section className="card pad stack">
             <ImageInput label="Capa" value={f.coverImageUrl} onValue={set("coverImageUrl")} onBusy={onBusy} />
             <GalleryInput label="Galeria" value={f.galleryUrls} onValue={set("galleryUrls")} onBusy={onBusy} />

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { mdiContentCopy, mdiDownload } from "@mdi/js";
+import qrcode from "qrcode-generator";
 import { useAuth } from "../lib/auth";
-import { api } from "../lib/api";
+import { api, fetchMembers } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { TERM_DEFAULTS } from "../lib/terms";
-import { Async, Banner, Button, Field, ImageInput, Input, PageHeader, Select, Switch, Tabs, Textarea, useAction, useToast } from "../components/ui";
+import { Async, Avatar, Banner, Button, Field, Icon, ImageInput, Input, PageHeader, Select, Switch, Tabs, Textarea, useAction, useToast } from "../components/ui";
 
 const str = (o, keys) => Object.fromEntries(keys.map((k) => [k, o?.[k] || ""]));
 const trimAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
@@ -67,6 +69,25 @@ function Profile() {
 
 const PIX = { CPF: "CPF", CNPJ: "CNPJ", EMAIL: "E-mail", PHONE: "Telefone", RANDOM: "Chave aleatória" };
 
+// O código e o QR vêm da última versão salva.
+function PixCard({ payload }) {
+  const toast = useToast();
+  const qr = qrcode(0, "M");
+  qr.addData(payload);
+  qr.make();
+  const url = qr.createDataURL(8, 16);
+  const copy = () => navigator.clipboard.writeText(payload).then(() => toast("Código PIX copiado."), () => toast("Não foi possível copiar.", "error"));
+  return (
+    <section className="card pad row wrap" style={{ gap: 24 }}>
+      <img src={url} alt="QR code do PIX da igreja" width={150} height={150} style={{ borderRadius: 14 }} />
+      <div className="stack sm grow" style={{ minWidth: 240 }}>
+        <h2>QR code do PIX</h2><p className="muted">É o mesmo que as pessoas veem no app. Baixe para imprimir ou projetar no culto.</p>
+        <div className="row tight wrap"><a className="btn outline sm" href={url} download="pix-igreja.gif"><Icon path={mdiDownload} size={18} />Baixar QR code</a><Button variant="outline" size="sm" icon={mdiContentCopy} onClick={copy}>Copiar código PIX</Button></div>
+      </div>
+    </section>
+  );
+}
+
 function GivingForm({ data, reload }) {
   const { churchId } = useAuth();
   const [busy, run] = useAction();
@@ -91,6 +112,7 @@ function GivingForm({ data, reload }) {
         <Field label="Mensagem"><Textarea maxLength={600} value={f.message} onValue={(v) => setF({ ...f, message: v })} /></Field>
         <Field label="Versículo"><Input maxLength={300} value={f.verse} onValue={(v) => setF({ ...f, verse: v })} /></Field>
       </section>
+      {data.pixPayload && <PixCard payload={data.pixPayload} />}
       <section className="card pad form-grid">
         <h2>PIX</h2>
         <Field className="s4" label="Tipo de chave"><Select {...p("keyType")}>{Object.entries(PIX).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
@@ -137,13 +159,36 @@ function Terms() {
   );
 }
 
+// Resumo do que a tela "Perfil da igreja" mostra no app.
+function Preview() {
+  const { church } = useAuth();
+  const members = useLoad(fetchMembers, [church.id]);
+  const ad = church.address || {};
+  const row = (label, value) => value && <div><dt>{label}</dt><dd className="pre">{value}</dd></div>;
+  return (
+    <div className="stack lg" style={{ maxWidth: 720 }}>
+      <section className="hero"><div className="row"><Avatar name={church.name} url={church.logoUrl} size="hero-av" /><div><h1>{church.name}</h1><div className="greet">{[church.city, church.state].filter(Boolean).join(" • ")}</div></div></div></section>
+      <section className="card pad stack">
+        <h2>Sobre a igreja</h2><p className="pre">{church.about || <span className="muted">Sem descrição. Preencha na aba Perfil.</span>}</p>
+        <dl className="info">
+          {row("Horários de culto", church.serviceTimes)}
+          {row("Endereço", [ad.street, ad.number, ad.district, ad.city, ad.stateUF, ad.zip].filter(Boolean).join(", "))}
+          {row("Telefone", church.phone)}{row("E-mail", church.email)}{row("Site", church.site)}{row("Instagram", church.social?.instagram)}{row("YouTube", church.social?.youtube)}
+          {row("Membros ativos", members.data && String(members.data.length))}
+          {row("Entrada", !church.acceptingMembers ? "Não está aceitando membros" : church.requiresApproval ? "Com aprovação" : "Livre")}
+        </dl>
+      </section>
+    </div>
+  );
+}
+
 export default function Church() {
   const [tab, setTab] = useState("perfil");
   return (
     <>
       <PageHeader title="Dados da igreja" subtitle="Informações que as pessoas veem no app." />
-      <Tabs label="Dados da igreja" value={tab} onValue={setTab} items={[{ id: "perfil", label: "Perfil" }, { id: "contribuicao", label: "Contribuição" }, { id: "termos", label: "Termos" }]} />
-      {tab === "perfil" ? <Profile /> : tab === "contribuicao" ? <Giving /> : <Terms />}
+      <Tabs label="Dados da igreja" value={tab} onValue={setTab} items={[{ id: "perfil", label: "Perfil" }, { id: "contribuicao", label: "Contribuição" }, { id: "termos", label: "Termos" }, { id: "previa", label: "Como aparece no app" }]} />
+      {tab === "perfil" ? <Profile /> : tab === "contribuicao" ? <Giving /> : tab === "previa" ? <Preview /> : <Terms />}
     </>
   );
 }

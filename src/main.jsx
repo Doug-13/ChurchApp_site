@@ -4,10 +4,10 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
 import { FeedbackProvider } from "./components/ui";
+import { applyTheme } from "./lib/theme";
 import "./styles.css";
 
-document.documentElement.dataset.theme =
-  localStorage.getItem("churchapp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+applyTheme();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

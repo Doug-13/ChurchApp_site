@@ -5,26 +5,27 @@ import { api, fetchMinistries } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { dedupeById, formatInstant, todayISO, toISODate } from "../lib/format";
 import { NEWS_TYPES, newsMeta } from "../lib/meta";
+import { fetchRepertoires } from "../lib/music";
 import { lower } from "../lib/terms";
 import { Badge, Button, Dialog, Empty, ErrorBanner, Field, Icon, ImageInput, Input, Loading, PageHeader, Search, Select, Textarea, Tile, useAction, useConfirm } from "../components/ui";
 
 const PAGE = 50;
 const isExpired = (n) => !!n.expiresAt && new Date(n.expiresAt) < new Date();
 
-function Form({ post, ministries, onClose, onSaved }) {
+function Form({ post, ministries, repertoires, onClose, onSaved }) {
   const { churchId, terms } = useAuth();
   const confirm = useConfirm();
   const [busy, run] = useAction();
   const [uploading, setUploading] = useState(false);
   const initialExpiry = post?.expiresAt ? toISODate(new Date(post.expiresAt)) : "";
-  const [f, setF] = useState({ title: post?.title || "", content: post?.content || "", type: post ? Object.keys(NEWS_TYPES).find((k) => NEWS_TYPES[k] === newsMeta(post.type)) : "GENERAL", target: post?.targetDepartmentId || "", expires: initialExpiry, coverUrl: post?.coverUrl || null });
+  const [f, setF] = useState({ title: post?.title || "", content: post?.content || "", type: post ? Object.keys(NEWS_TYPES).find((k) => NEWS_TYPES[k] === newsMeta(post.type)) : "GENERAL", target: post?.targetDepartmentId || "", expires: initialExpiry, coverUrl: post?.coverUrl || null, repertoireId: post?.repertoireId || "" });
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   const meta = newsMeta(f.type);
   const targets = f.target && !ministries.some((m) => m.id === f.target) ? [{ id: f.target, name: post.targetDepartmentName || "Equipe excluída" }, ...ministries] : ministries;
 
   const save = () => run(async () => {
     const body = {
-      churchId, title: f.title.trim(), content: f.content.trim(), type: f.type, coverUrl: f.coverUrl,
+      churchId, title: f.title.trim(), content: f.content.trim(), type: f.type, coverUrl: f.coverUrl, repertoireId: f.repertoireId || null,
       targetDepartmentId: f.target || null, targetDepartmentName: targets.find((m) => m.id === f.target)?.name || null,
     };
     // Vale até o fim do dia escolhido. Se a data não mudou, o horário original é mantido.
@@ -46,6 +47,7 @@ function Form({ post, ministries, onClose, onSaved }) {
         <Field className="s6" label="Tipo"><Select value={f.type} onValue={set("type")}>{Object.entries(NEWS_TYPES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select></Field>
         <Field className="s6" label="Para quem"><Select value={f.target} onValue={set("target")}><option value="">Toda a igreja</option>{targets.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
         <Field label="Mensagem" hint={post ? null : "Quem recebe é avisado por notificação no app assim que você publicar."}><Textarea required minLength={3} rows={6} value={f.content} onValue={set("content")} /></Field>
+        <Field label="Repertório (opcional)" hint="Quem recebe a publicação consegue abrir as músicas."><Select value={f.repertoireId} onValue={set("repertoireId")}><option value="">Nenhum</option>{f.repertoireId && !repertoires.some((r) => r.id === f.repertoireId) && <option value={f.repertoireId}>{post.repertoire?.title || "Repertório atual"}</option>}{repertoires.filter((r) => r.status !== "ARCHIVED" || r.id === f.repertoireId).map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</Select></Field>
         <Field className="s6" label="Mostrar até (opcional)" hint="Depois deste dia, sai do app."><Input type="date" min={initialExpiry && initialExpiry < todayISO() ? undefined : todayISO()} value={f.expires} onValue={set("expires")} /></Field>
         <div className="s6"><ImageInput label="Imagem (opcional)" value={f.coverUrl} onValue={set("coverUrl")} onBusy={setUploading} /></div>
       </div>
@@ -62,6 +64,7 @@ export default function News() {
   const [more, setMore] = useState([]);
   const [loadingMore, run] = useAction();
   const ministries = useLoad(() => fetchMinistries(churchId), [churchId]);
+  const repertoires = useLoad(() => fetchRepertoires(churchId), [churchId]);
   const fetchPage = useCallback((skip) => api("/news", { query: { churchId, q: search, type, take: PAGE, skip, includeExpired: true } }), [churchId, search, type]);
   const first = useLoad(() => { setMore([]); return fetchPage(0); }, [churchId, search, type]);
 
@@ -94,7 +97,7 @@ export default function News() {
                 <button key={n.id} type="button" className={`news-row click ${isExpired(n) ? "faded" : ""}`} style={{ "--c": m.color }} disabled={!ministries.data} onClick={() => setOpen({ post: n })}>
                   <span className="bar" /><Tile icon={m.icon} color={m.color} small />
                   <span className="grow">
-                    <span className="row tight wrap"><Badge color={m.color}>{m.label}</Badge>{isExpired(n) && <Badge color="#E84D4D">Expirado</Badge>}{n.targetDepartmentName && <Badge>{n.targetDepartmentName}</Badge>}</span>
+                    <span className="row tight wrap"><Badge color={m.color}>{m.label}</Badge>{isExpired(n) && <Badge color="#E84D4D">Expirado</Badge>}{n.targetDepartmentName && <Badge>{n.targetDepartmentName}</Badge>}{n.repertoire && <Badge color="#EC4899">{n.repertoire.title}</Badge>}</span>
                     <span className="title" style={{ display: "block", marginTop: 2 }}>{n.title}</span>
                     <span className="muted small clamp">{n.content}</span>
                     <span className="muted small">{[formatInstant(n.publishedAt), n.createdByName && `por ${n.createdByName}`, n.expiresAt && !isExpired(n) && `até ${formatInstant(n.expiresAt)}`].filter(Boolean).join(" • ")}</span>
@@ -107,7 +110,7 @@ export default function News() {
           {items.length < total && <div style={{ textAlign: "center" }}><Button variant="outline" loading={loadingMore} onClick={() => run(async () => { const p = await fetchPage(items.length); setMore((s) => [...s, ...p.data]); })}>Carregar mais</Button></div>}
         </div>
       )}
-      {open && <Form post={open.post} ministries={ministries.data} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); first.reload(); setMore([]); }} />}
+      {open && <Form post={open.post} ministries={ministries.data} repertoires={repertoires.data || []} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); first.reload(); setMore([]); }} />}
     </>
   );
 }

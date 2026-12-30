@@ -13,6 +13,8 @@ export class ApiError extends Error {
 
 function readMessage(data, status) {
   const msg = data?.message ?? data?.error;
+  // Rota que ainda não existe no servidor publicado.
+  if (status === 404 && /^Cannot [A-Z]+ \//.test(msg)) return "Esta função depende da próxima atualização do servidor.";
   if (Array.isArray(msg)) return msg.join(" ");
   if (msg && status < 500) return String(msg);
   if (status === 401) return "Sua sessão expirou. Entre novamente.";

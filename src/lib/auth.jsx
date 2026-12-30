@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
+  createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from "firebase/auth";
 import { auth } from "./firebase";
 import { api } from "./api";
@@ -16,6 +16,8 @@ const FIREBASE_ERRORS = {
   "auth/wrong-password": "E-mail ou senha incorretos.",
   "auth/user-not-found": "E-mail ou senha incorretos.",
   "auth/invalid-email": "Digite um e-mail válido.",
+  "auth/email-already-in-use": "Este e-mail já tem conta. Entre com a sua senha.",
+  "auth/weak-password": "Use uma senha com pelo menos 6 caracteres.",
   "auth/user-disabled": "Esta conta foi desativada.",
   "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
   "auth/network-request-failed": "Sem conexão. Verifique sua internet.",
@@ -30,6 +32,7 @@ export const isPopupCancel = (e) => ["auth/popup-closed-by-user", "auth/cancelle
 export function AuthProvider({ children }) {
   // status: loading | signed-out | error | denied | ready
   const [state, setState] = useState({ status: "loading" });
+  const registering = useRef(false);
 
   const load = useCallback(async () => {
     setState((s) => (s.status === "ready" ? s : { status: "loading" }));
@@ -49,7 +52,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(
-    () => onAuthStateChanged(auth, (user) => (user ? load() : setState({ status: "signed-out" }))),
+    () => onAuthStateChanged(auth, (user) => { if (registering.current) return; if (user) load(); else setState({ status: "signed-out" }); }),
     [load],
   );
 
@@ -57,6 +60,19 @@ export function AuthProvider({ children }) {
   const switchChurch = useCallback(async (id) => {
     await api(`/churches/${id}/join`, { method: "POST" });
     setState({ status: "loading" });
+    await load();
+  }, [load]);
+
+  const register = useCallback(async (name, email, password) => {
+    // Segura a abertura do painel até o nome estar salvo na conta nova.
+    registering.current = true;
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      await updateProfile(user, { displayName: name.trim() }).catch(() => {});
+      await api("/users/me", { method: "PATCH", body: { name: name.trim() } }).catch(() => {});
+    } finally {
+      registering.current = false;
+    }
     await load();
   }, [load]);
 
@@ -68,12 +84,13 @@ export function AuthProvider({ children }) {
       terms: buildTerms(state.church?.terminology),
       reload: load,
       switchChurch,
+      register,
       signIn: (email, password) => signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password),
       signInGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
       resetPassword: (email) => sendPasswordResetEmail(auth, email.trim().toLowerCase()),
       signOut: () => signOut(auth),
     }),
-    [state, load, switchChurch],
+    [state, load, switchChurch, register],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
