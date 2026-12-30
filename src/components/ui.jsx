@@ -304,8 +304,8 @@ export function FeedbackProvider({ children }) {
     <FeedbackCtx.Provider value={value}>
       {children}
       {ask && (
-        <Dialog title={ask.title} size="narrow" color="var(--danger)" onClose={() => answer(false)}
-          footer={<><Button variant="outline" onClick={() => answer(false)}>{tr("Cancelar")}</Button><Button variant="danger" onClick={() => answer(true)}>{ask.action}</Button></>}>
+        <Dialog title={ask.title} size="narrow" color={ask.tone ? undefined : "var(--danger)"} onClose={() => answer(false)}
+          footer={<><Button variant="outline" onClick={() => answer(false)}>{tr("Cancelar")}</Button><Button variant={ask.tone || "danger"} onClick={() => answer(true)}>{ask.action}</Button></>}>
           <p>{ask.text}</p>
         </Dialog>
       )}
