@@ -920,4 +920,8 @@ export default {
   "Cante com a gente": "Canta con nosotros",
   "Carregando...": "Cargando...",
   "Cor": "Color",
+  "Olá! Preciso de ajuda com o ChurchApp.\n\nNome: {0}\nE-mail: {1}": "¡Hola! Necesito ayuda con ChurchApp.\n\nNombre: {0}\nCorreo: {1}",
+  "Como podemos ajudar?": "¿Cómo podemos ayudar?",
+  "Nossa equipe está disponível para te ajudar. Escolha o canal preferido abaixo.": "Nuestro equipo está disponible para ayudarte. Elige el canal que prefieras.",
+  "Suporte ChurchApp": "Soporte ChurchApp",
 };

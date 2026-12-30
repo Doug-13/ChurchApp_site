@@ -1,10 +1,15 @@
+import { mdiEmailOutline, mdiWhatsapp } from "@mdi/js";
 import { useAuth } from "../lib/auth";
-import { PageHeader } from "../components/ui";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "../lib/config";
+import { whatsappLink } from "../lib/format";
+import { Icon, PageHeader } from "../components/ui";
 import { version } from "../../package.json";
 import { tr } from "../lib/i18n";
 
 export default function Help() {
-  const { terms } = useAuth();
+  const { me, terms } = useAuth();
+  // Mesma mensagem inicial do app.
+  const message = encodeURIComponent(tr("Olá! Preciso de ajuda com o ChurchApp.\n\nNome: {0}\nE-mail: {1}", me.name, me.email));
   const faq = [
     [tr("Como as pessoas entram na igreja?"), tr("Em Membros, clique em Convidar pessoas e envie o código. A pessoa baixa o app, cria a conta e digita o código. Se a aprovação estiver ligada em Dados da igreja, o pedido aparece para você liberar.")],
     [tr("Como coloco alguém em uma célula?"), tr("Abra {0}, entre no cadastro e use a busca em Participantes.", terms.cells)],
@@ -20,6 +25,13 @@ export default function Help() {
       <PageHeader title={tr("Ajuda")} subtitle={tr("Dúvidas frequentes sobre o ChurchApp.")} />
       <div className="stack lg" style={{ maxWidth: 820 }}>
         <section className="card pad faq">{faq.map(([q, a]) => <details key={q}><summary className="strong">{q}</summary><p className="muted">{a}</p></details>)}</section>
+        <section className="card pad stack">
+          <div><h2>{tr("Como podemos ajudar?")}</h2><p className="muted">{tr("Nossa equipe está disponível para te ajudar. Escolha o canal preferido abaixo.")}</p></div>
+          <div className="row wrap">
+            <a className="btn primary" href={`${whatsappLink(SUPPORT_PHONE)}?text=${message}`} target="_blank" rel="noreferrer"><Icon path={mdiWhatsapp} size={18} />WhatsApp {SUPPORT_PHONE}</a>
+            <a className="btn outline" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(tr("Suporte ChurchApp"))}&body=${message}`}><Icon path={mdiEmailOutline} size={18} />{SUPPORT_EMAIL}</a>
+          </div>
+        </section>
         <section className="card pad row"><img src="/logo.png" alt="" width={48} height={48} style={{ borderRadius: 14 }} /><div><h2>ChurchApp</h2><p className="muted">{tr("Conectando comunidades de fé. Painel web, versão {0}.", version)}</p></div></section>
       </div>
     </>

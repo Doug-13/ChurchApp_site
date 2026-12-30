@@ -11,4 +11,8 @@ export const firebaseConfig = {
   ...(env.VITE_FIREBASE_APP_ID ? { appId: env.VITE_FIREBASE_APP_ID } : {}),
 };
 
+// Suporte oficial do ChurchApp (tela Ajuda).
+export const SUPPORT_PHONE = "(51) 99288-3720";
+export const SUPPORT_EMAIL = "churchapp@gmail.com";
+
 export const AUTH_EMULATOR = env.VITE_FIREBASE_AUTH_EMULATOR || "";
