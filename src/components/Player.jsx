@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { mdiMusicNote, mdiSkipNext, mdiSkipPrevious, mdiVolumeHigh } from "@mdi/js";
 import { songVideo, thumb } from "../lib/music";
 import { Icon, IconButton } from "./ui";
+import { tr } from "../lib/i18n";
 
 const YT = "https://www.youtube.com";
 
@@ -35,13 +36,13 @@ export default function Player({ songs, currentId, onChange }) {
     send({ event: "command", func: "addEventListener", args: ["onStateChange"], id: 1, channel: "widget" });
   };
   return (
-    <section className="card player" aria-label="Player">
+    <section className="card player" aria-label={tr("Player")}>
       <iframe key={song.id} ref={frame} title={song.title} onLoad={listen} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
         src={`${YT}/embed/${songVideo(song)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`} />
       <div className="now">
-        <div className="grow"><div className="small strong playing">TOCANDO, {i + 1} de {list.length}</div><div className="strong truncate">{song.title}</div></div>
-        <IconButton icon={mdiSkipPrevious} label="Música anterior" disabled={i === 0} onClick={() => onChange(list[i - 1].id)} />
-        <IconButton icon={mdiSkipNext} label="Próxima música" disabled={!next} onClick={() => onChange(next.id)} />
+        <div className="grow"><div className="small strong playing">{tr("TOCANDO, {0} de {1}", i + 1, list.length)}</div><div className="strong truncate">{song.title}</div></div>
+        <IconButton icon={mdiSkipPrevious} label={tr("Música anterior")} disabled={i === 0} onClick={() => onChange(list[i - 1].id)} />
+        <IconButton icon={mdiSkipNext} label={tr("Próxima música")} disabled={!next} onClick={() => onChange(next.id)} />
       </div>
       <ul className="list">
         {list.map((s) => (

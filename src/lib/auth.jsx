@@ -5,6 +5,7 @@ import {
 import { auth } from "./firebase";
 import { api } from "./api";
 import { buildTerms } from "./terms";
+import { tr } from "./i18n";
 
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
@@ -12,21 +13,21 @@ export const useAuth = () => useContext(Ctx);
 const isManager = (role) => role === "OWNER" || role === "ADMIN";
 
 const FIREBASE_ERRORS = {
-  "auth/invalid-credential": "E-mail ou senha incorretos.",
-  "auth/wrong-password": "E-mail ou senha incorretos.",
-  "auth/user-not-found": "E-mail ou senha incorretos.",
-  "auth/invalid-email": "Digite um e-mail válido.",
-  "auth/email-already-in-use": "Este e-mail já tem conta. Entre com a sua senha.",
-  "auth/weak-password": "Use uma senha com pelo menos 6 caracteres.",
-  "auth/user-disabled": "Esta conta foi desativada.",
-  "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
-  "auth/network-request-failed": "Sem conexão. Verifique sua internet.",
-  "auth/popup-blocked": "O navegador bloqueou a janela do Google. Libere pop-ups para este site.",
-  "auth/operation-not-allowed": "O login com Google ainda não está ativado. Entre com e-mail e senha.",
-  "auth/unauthorized-domain": "Este endereço ainda não foi autorizado no Firebase.",
-  "auth/account-exists-with-different-credential": "Este e-mail já usa outro tipo de login.",
+  "auth/invalid-credential": tr("E-mail ou senha incorretos."),
+  "auth/wrong-password": tr("E-mail ou senha incorretos."),
+  "auth/user-not-found": tr("E-mail ou senha incorretos."),
+  "auth/invalid-email": tr("Digite um e-mail válido."),
+  "auth/email-already-in-use": tr("Este e-mail já tem conta. Entre com a sua senha."),
+  "auth/weak-password": tr("Use uma senha com pelo menos 6 caracteres."),
+  "auth/user-disabled": tr("Esta conta foi desativada."),
+  "auth/too-many-requests": tr("Muitas tentativas. Aguarde alguns minutos e tente de novo."),
+  "auth/network-request-failed": tr("Sem conexão. Verifique sua internet."),
+  "auth/popup-blocked": tr("O navegador bloqueou a janela do Google. Libere pop-ups para este site."),
+  "auth/operation-not-allowed": tr("O login com Google ainda não está ativado. Entre com e-mail e senha."),
+  "auth/unauthorized-domain": tr("Este endereço ainda não foi autorizado no Firebase."),
+  "auth/account-exists-with-different-credential": tr("Este e-mail já usa outro tipo de login."),
 };
-export const authErrorMessage = (e) => FIREBASE_ERRORS[e?.code] || "Não foi possível entrar. Tente novamente.";
+export const authErrorMessage = (e) => FIREBASE_ERRORS[e?.code] || tr("Não foi possível entrar. Tente novamente.");
 export const isPopupCancel = (e) => ["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(e?.code);
 
 export function AuthProvider({ children }) {

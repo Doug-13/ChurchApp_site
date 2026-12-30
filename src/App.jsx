@@ -5,6 +5,7 @@ import { Button, ErrorBanner, Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import Churches, { ChurchGate } from "./pages/Churches";
 import Login from "./pages/Login";
+import { tr } from "./lib/i18n";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Members = lazy(() => import("./pages/Members"));
@@ -31,9 +32,9 @@ function Centered({ children }) {
 
 export default function App() {
   const { status, error, reload, signOut, churchId } = useAuth();
-  if (status === "loading") return <Centered><Loading text="Abrindo o painel..." /></Centered>;
+  if (status === "loading") return <Centered><Loading text={tr("Abrindo o painel...")} /></Centered>;
   if (status === "signed-out") return <Login />;
-  if (status === "error") return <Centered><ErrorBanner error={error} onRetry={reload} /><Button variant="outline" onClick={signOut}>Sair</Button></Centered>;
+  if (status === "error") return <Centered><ErrorBanner error={error} onRetry={reload} /><Button variant="outline" onClick={signOut}>{tr("Sair")}</Button></Centered>;
   if (status === "denied") return <ChurchGate />;
   return (
     <Routes key={churchId}>

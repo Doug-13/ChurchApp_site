@@ -1,5 +1,6 @@
 import { auth } from "./firebase";
 import { API_URL } from "./config";
+import { localeTag, tr, trServer } from "./i18n";
 
 // O Render pode levar quase um minuto para acordar o servidor.
 const TIMEOUT_MS = 90_000;
@@ -14,17 +15,17 @@ export class ApiError extends Error {
 function readMessage(data, status) {
   const msg = data?.message ?? data?.error;
   // Rota que ainda não existe no servidor publicado.
-  if (status === 404 && /^Cannot [A-Z]+ \//.test(msg)) return "Esta função depende da próxima atualização do servidor.";
-  if (Array.isArray(msg)) return msg.join(" ");
-  if (msg && status < 500) return String(msg);
-  if (status === 401) return "Sua sessão expirou. Entre novamente.";
-  if (status === 429) return "Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.";
-  return "O servidor não conseguiu concluir a ação. Tente novamente.";
+  if (status === 404 && /^Cannot [A-Z]+ \//.test(msg)) return tr("Esta função depende da próxima atualização do servidor.");
+  if (Array.isArray(msg)) return msg.map(trServer).join(" ");
+  if (msg && status < 500) return trServer(String(msg));
+  if (status === 401) return tr("Sua sessão expirou. Entre novamente.");
+  if (status === 429) return tr("Muitas ações em pouco tempo. Aguarde um minuto e tente de novo.");
+  return tr("O servidor não conseguiu concluir a ação. Tente novamente.");
 }
 
 export async function api(path, { method = "GET", body, query } = {}) {
   const user = auth.currentUser;
-  if (!user) throw new ApiError("Sua sessão expirou. Entre novamente.", 401);
+  if (!user) throw new ApiError(tr("Sua sessão expirou. Entre novamente."), 401);
 
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(query || {})) if (v != null && v !== "") params.set(k, v);
@@ -45,7 +46,7 @@ export async function api(path, { method = "GET", body, query } = {}) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    throw new ApiError("Não foi possível falar com o servidor. Verifique sua internet e tente novamente.", 0);
+    throw new ApiError(tr("Não foi possível falar com o servidor. Verifique sua internet e tente novamente."), 0);
   }
 
   const text = await res.text();
@@ -62,8 +63,8 @@ export async function api(path, { method = "GET", body, query } = {}) {
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export async function uploadImage(file) {
-  if (!IMAGE_TYPES.includes(file.type)) throw new ApiError("Use uma imagem JPG, PNG ou WEBP.", 400);
-  if (file.size > 10 * 1024 * 1024) throw new ApiError("A imagem precisa ter até 10 MB.", 400);
+  if (!IMAGE_TYPES.includes(file.type)) throw new ApiError(tr("Use uma imagem JPG, PNG ou WEBP."), 400);
+  if (file.size > 10 * 1024 * 1024) throw new ApiError(tr("A imagem precisa ter até 10 MB."), 400);
   const form = new FormData();
   form.append("file", file);
   const { url } = await api("/files/upload", { method: "POST", body: form });
@@ -79,7 +80,7 @@ export async function fetchMinistries(churchId) {
     for (const m of page.items) all.set(m.id, m);
     cursor = page.nextCursor;
   } while (cursor);
-  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name, localeTag));
 }
 
 export const fetchMembers = () => api("/users/members");

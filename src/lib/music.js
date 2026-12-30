@@ -1,21 +1,22 @@
 import { mdiAccountGroupOutline, mdiEarth, mdiLockOutline } from "@mdi/js";
 import { api } from "./api";
+import { tr } from "./i18n";
 
 export const REPERTOIRE_STATUS = {
-  DRAFT: { label: "Rascunho", color: "#9198B5" },
-  IN_PROGRESS: { label: "Em definição", color: "#F5A623" },
-  CONFIRMED: { label: "Confirmado", color: "#2DBF8A" },
-  ARCHIVED: { label: "Arquivado", color: "#E84D4D" },
+  DRAFT: { label: tr("Rascunho"), color: "#9198B5" },
+  IN_PROGRESS: { label: tr("Em definição"), color: "#F5A623" },
+  CONFIRMED: { label: tr("Confirmado"), color: "#2DBF8A" },
+  ARCHIVED: { label: tr("Arquivado"), color: "#E84D4D" },
 };
 export const SONG_STATUS = {
-  CONFIRMED: { label: "Confirmada", color: "#2DBF8A" },
-  STUDYING: { label: "Estudando", color: "#F5A623" },
-  REMOVED: { label: "Removida", color: "#E84D4D" },
+  CONFIRMED: { label: tr("Confirmada"), color: "#2DBF8A" },
+  STUDYING: { label: tr("Estudando"), color: "#F5A623" },
+  REMOVED: { label: tr("Removida"), color: "#E84D4D" },
 };
 export const VISIBILITY = {
-  ALL: { label: "Toda a igreja", icon: mdiEarth, color: "#2DBF8A" },
-  MINISTRY: { label: "Equipes escolhidas", icon: mdiAccountGroupOutline, color: "#4158D0" },
-  PRIVATE: { label: "Somente eu", icon: mdiLockOutline, color: "#7C3AED" },
+  ALL: { label: tr("Toda a igreja"), icon: mdiEarth, color: "#2DBF8A" },
+  MINISTRY: { label: tr("Equipes escolhidas"), icon: mdiAccountGroupOutline, color: "#4158D0" },
+  PRIVATE: { label: tr("Somente eu"), icon: mdiLockOutline, color: "#7C3AED" },
 };
 
 const NOTES = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
@@ -37,10 +38,10 @@ export const songLinks = (s) => ((s.links?.length ? s.links : s.song?.links) || 
 export const songVideo = (s) => songLinks(s).map((l) => youtubeId(l.url)).find(Boolean) || null;
 export const thumb = (id) => `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
 
-const songLine = (s) => `• ${s.title}${s.artist ? ` - ${s.artist}` : ""}${s.tone ? ` (Tom: ${s.tone})` : ""}`;
+const songLine = (s) => `• ${s.title}${s.artist ? ` - ${s.artist}` : ""}${s.tone ? tr(" (Tom: {0})", s.tone) : ""}`;
 // Mesmo formato do texto compartilhado pelo app.
 export const shareText = (repertoires) =>
-  ["🎵 Cante com a gente", ...repertoires.map((r) => [`*${r.title}*`, ...r.songs.filter((s) => s.status !== "REMOVED").map(songLine)].join("\n"))].join("\n\n");
+  [tr("🎵 Cante com a gente"), ...repertoires.map((r) => [`*${r.title}*`, ...r.songs.filter((s) => s.status !== "REMOVED").map(songLine)].join("\n"))].join("\n\n");
 
 export async function fetchRepertoires(churchId, query = {}) {
   const all = new Map();

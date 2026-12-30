@@ -5,6 +5,7 @@ import {
 import { uploadImage } from "../lib/api";
 import { matches } from "../lib/format";
 import { COLORS, ROLE_META } from "../lib/meta";
+import { tr } from "../lib/i18n";
 
 export function Icon({ path, size = 20 }) {
   return (
@@ -59,7 +60,7 @@ export function PageHeader({ title, subtitle, children }) {
   );
 }
 
-export function Loading({ text = "Carregando..." }) {
+export function Loading({ text = tr("Carregando...") }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), 6000);
@@ -68,7 +69,7 @@ export function Loading({ text = "Carregando..." }) {
   return (
     <div className="loading" role="status">
       <span className="spinner lg" />
-      <span>{slow ? "O servidor está iniciando. Isso pode levar até um minuto." : text}</span>
+      <span>{slow ? tr("O servidor está iniciando. Isso pode levar até um minuto.") : text}</span>
     </div>
   );
 }
@@ -84,7 +85,7 @@ export const Banner = ({ kind = "", children, action }) => (
 );
 
 export const ErrorBanner = ({ error, onRetry }) => (
-  <Banner kind="error" action={onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Tentar novamente</Button>}>{error.message}</Banner>
+  <Banner kind="error" action={onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{tr("Tentar novamente")}</Button>}>{error.message}</Banner>
 );
 
 // Mostra carregando, erro ou o conteúdo de um useLoad.
@@ -118,14 +119,14 @@ export const Chip = ({ active, color, icon, children, ...props }) => (
   </button>
 );
 
-export function ColorPicker({ label = "Cor", value, onValue }) {
+export function ColorPicker({ label = tr("Cor"), value, onValue }) {
   const list = !value || COLORS.some((c) => c.toLowerCase() === value.toLowerCase()) ? COLORS : [value, ...COLORS];
   return (
     <fieldset className="stack sm">
       <legend className="legend">{label}</legend>
       <div className="chips">
         {list.map((c) => (
-          <button key={c} type="button" className="swatch" style={{ "--c": c }} aria-label={`Cor ${c}`} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => onValue(c)} />
+          <button key={c} type="button" className="swatch" style={{ "--c": c }} aria-label={tr("Cor {0}", c)} aria-pressed={value?.toLowerCase() === c.toLowerCase()} onClick={() => onValue(c)} />
         ))}
       </div>
     </fieldset>
@@ -158,10 +159,10 @@ export function ImageInput({ label, value, onValue, contain, onBusy }) {
       <label className={`upload ${value ? "has" : ""} ${contain ? "contain" : ""}`}>
         <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" aria-label={label} disabled={busy} onChange={(e) => { pick(e.target.files[0]); e.target.value = ""; }} />
         {busy ? <span className="spinner lg" /> : value ? <img src={value} alt="" /> : (
-          <span className="stack sm" style={{ alignItems: "center" }}><Icon path={mdiImagePlusOutline} size={28} />Escolher imagem<small>JPG, PNG ou WEBP, até 10 MB</small></span>
+          <span className="stack sm" style={{ alignItems: "center" }}><Icon path={mdiImagePlusOutline} size={28} />{tr("Escolher imagem")}<small>{tr("JPG, PNG ou WEBP, até 10 MB")}</small></span>
         )}
       </label>
-      {value && !busy && <div><Button variant="danger-text" size="sm" icon={mdiTrashCanOutline} onClick={() => onValue(null)}>Remover imagem</Button></div>}
+      {value && !busy && <div><Button variant="danger-text" size="sm" icon={mdiTrashCanOutline} onClick={() => onValue(null)}>{tr("Remover imagem")}</Button></div>}
     </div>
   );
 }
@@ -188,12 +189,12 @@ export function GalleryInput({ label, value, onValue, onBusy }) {
       <span className="legend">{label}</span>
       {value.length > 0 && (
         <div className="gallery">
-          {value.map((u) => <div key={u}><img src={u} alt="" /><IconButton icon={mdiClose} label="Remover foto" onClick={() => onValue(value.filter((x) => x !== u))} /></div>)}
+          {value.map((u) => <div key={u}><img src={u} alt="" /><IconButton icon={mdiClose} label={tr("Remover foto")} onClick={() => onValue(value.filter((x) => x !== u))} /></div>)}
         </div>
       )}
       <label className="upload" style={{ minHeight: 72 }}>
         <input type="file" multiple className="sr-only" accept="image/jpeg,image/png,image/webp" aria-label={label} disabled={busy} onChange={(e) => { add([...e.target.files]); e.target.value = ""; }} />
-        {busy ? <span className="spinner" /> : <span>Adicionar fotos</span>}
+        {busy ? <span className="spinner" /> : <span>{tr("Adicionar fotos")}</span>}
       </label>
     </div>
   );
@@ -221,7 +222,7 @@ export function PersonPicker({ people, onPick, placeholder = "Buscar pessoa pelo
               </button>
             </li>
           ))}
-          {!list.length && <li className="muted small">Ninguém encontrado.</li>}
+          {!list.length && <li className="muted small">{tr("Ninguém encontrado.")}</li>}
         </ul>
       )}
     </div>
@@ -263,7 +264,7 @@ export function Dialog({ title, color, size = "", onClose, onSubmit, footer, chi
       onCancel={(e) => { e.preventDefault(); if (e.target === ref.current) onClose(); }}>
       <div className="strip" />
       <Body className="dlg" onSubmit={onSubmit && ((e) => { e.preventDefault(); e.stopPropagation(); onSubmit(); })}>
-        <div className="dlg-head"><h2 id={titleId}>{title}</h2><IconButton icon={mdiClose} label="Fechar" onClick={onClose} /></div>
+        <div className="dlg-head"><h2 id={titleId}>{title}</h2><IconButton icon={mdiClose} label={tr("Fechar")} onClick={onClose} /></div>
         <div className="dlg-body">{children}</div>
         {footer && <div className="dlg-foot">{footer}</div>}
       </Body>
@@ -304,7 +305,7 @@ export function FeedbackProvider({ children }) {
       {children}
       {ask && (
         <Dialog title={ask.title} size="narrow" color="var(--danger)" onClose={() => answer(false)}
-          footer={<><Button variant="outline" onClick={() => answer(false)}>Cancelar</Button><Button variant="danger" onClick={() => answer(true)}>{ask.action}</Button></>}>
+          footer={<><Button variant="outline" onClick={() => answer(false)}>{tr("Cancelar")}</Button><Button variant="danger" onClick={() => answer(true)}>{ask.action}</Button></>}>
           <p>{ask.text}</p>
         </Dialog>
       )}

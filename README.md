@@ -24,6 +24,14 @@ Só entram contas com nível **Responsável** ou **Administrador**. Quem garante
 
 Excluir evento e listar ou desbloquear membros dependem da branch `feat/suporte-ao-site` do back-end. Até ela ser publicada, o site avisa que a função depende da atualização do servidor.
 
+## Idiomas
+
+Português, inglês, espanhol e alemão, como no app. O site segue o idioma do navegador (outro idioma abre em inglês) e a pessoa pode escolher na tela de login ou em **Meu perfil**.
+
+- Escreva o texto em português dentro de `tr("...")` e coloque a tradução em `src/lib/locales/{en,es,de}.js`, com o texto em português como chave. Sem tradução, aparece em português.
+- Valores com nome no meio usam `{0}`, `{1}`: `tr("Excluir {0}?", nome)`.
+- Dia da célula, tipo, função e termos padrão são gravados em português e traduzidos só na tela.
+
 ## Rodar no computador
 
 Requer Node 22.

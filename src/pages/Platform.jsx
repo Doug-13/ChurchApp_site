@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { formatInstant } from "../lib/format";
 import { Async, Badge, Button, Dialog, Empty, Field, Input, PageHeader, Search, Switch, useAction } from "../components/ui";
+import { tr } from "../lib/i18n";
 
 function AdDialog({ church, onClose, onSaved }) {
   const [busy, run] = useAction();
@@ -13,13 +14,13 @@ function AdDialog({ church, onClose, onSaved }) {
   const save = () => run(async () => {
     await api(`/platform/churches/${church.id}/ad-free`, { method: "PATCH", body: { adFree: f.adFree, until: f.adFree && f.until ? new Date(`${f.until}T23:59:59`).toISOString() : null, note: f.note.trim() } });
     onSaved();
-  }, "Plano atualizado.");
+  }, tr("Plano atualizado."));
   return (
-    <Dialog title={church.name} size="narrow" onClose={onClose} onSubmit={save} footer={<><Button variant="outline" onClick={onClose}>Cancelar</Button><Button type="submit" loading={busy}>Salvar plano</Button></>}>
+    <Dialog title={church.name} size="narrow" onClose={onClose} onSubmit={save} footer={<><Button variant="outline" onClick={onClose}>{tr("Cancelar")}</Button><Button type="submit" loading={busy}>{tr("Salvar plano")}</Button></>}>
       <div className="form-grid">
-        <Switch label="App sem anúncios" checked={f.adFree} onValue={(adFree) => setF({ ...f, adFree })} />
-        {f.adFree && <Field label="Válido até (opcional)" hint="Em branco, vale sem prazo."><Input type="date" value={f.until} onValue={(until) => setF({ ...f, until })} /></Field>}
-        <Field label="Anotação"><Input maxLength={200} placeholder="Pix, 12 meses" value={f.note} onValue={(note) => setF({ ...f, note })} /></Field>
+        <Switch label={tr("App sem anúncios")} checked={f.adFree} onValue={(adFree) => setF({ ...f, adFree })} />
+        {f.adFree && <Field label={tr("Válido até (opcional)")} hint={tr("Em branco, vale sem prazo.")}><Input type="date" value={f.until} onValue={(until) => setF({ ...f, until })} /></Field>}
+        <Field label={tr("Anotação")}><Input maxLength={200} placeholder={tr("Pix, 12 meses")} value={f.note} onValue={(note) => setF({ ...f, note })} /></Field>
       </div>
     </Dialog>
   );
@@ -36,14 +37,14 @@ export default function Platform() {
   if (!me.isPlatformAdmin) return <Navigate to="/" replace />;
   return (
     <>
-      <PageHeader title="Plataforma" subtitle="Igrejas com o app sem anúncios." />
-      <div className="toolbar"><Search value={q} onValue={setQ} placeholder="Buscar igreja pelo nome" /><span className="muted small">Mostra até 50 igrejas</span></div>
+      <PageHeader title={tr("Plataforma")} subtitle={tr("Igrejas com o app sem anúncios.")} />
+      <div className="toolbar"><Search value={q} onValue={setQ} placeholder={tr("Buscar igreja pelo nome")} /><span className="muted small">{tr("Mostra até 50 igrejas")}</span></div>
       <Async state={state}>{(rows) => rows.length ? (
         <div className="card table-wrap"><table>
-          <thead><tr><th>Igreja</th><th>Plano</th><th>Anotação</th></tr></thead>
-          <tbody>{rows.map((c) => <tr key={c.id} className="click" onClick={() => setOpen(c)}><td><button type="button" className="link-cell">{c.name}</button><div className="muted small">{[c.city, c.state].filter(Boolean).join(" • ")}</div></td><td>{c.adFreeActive ? <Badge color="#2DBF8A">Sem anúncios{c.adFreeUntil ? ` até ${formatInstant(c.adFreeUntil)}` : ""}</Badge> : <Badge>{c.adFree ? "Vencido" : "Com anúncios"}</Badge>}</td><td className="muted">{c.adFreeNote}</td></tr>)}</tbody>
+          <thead><tr><th>{tr("Igreja")}</th><th>{tr("Plano")}</th><th>{tr("Anotação")}</th></tr></thead>
+          <tbody>{rows.map((c) => <tr key={c.id} className="click" onClick={() => setOpen(c)}><td><button type="button" className="link-cell">{c.name}</button><div className="muted small">{[c.city, c.state].filter(Boolean).join(" • ")}</div></td><td>{c.adFreeActive ? <Badge color="#2DBF8A">{tr("Sem anúncios{0}", c.adFreeUntil ? tr(" até {0}", formatInstant(c.adFreeUntil)) : "")}</Badge> : <Badge>{c.adFree ? tr("Vencido") : tr("Com anúncios")}</Badge>}</td><td className="muted">{c.adFreeNote}</td></tr>)}</tbody>
         </table></div>
-      ) : <Empty icon={mdiChurch} title="Nenhuma igreja encontrada" />}</Async>
+      ) : <Empty icon={mdiChurch} title={tr("Nenhuma igreja encontrada")} />}</Async>
       {open && <AdDialog church={open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); state.reload(); }} />}
     </>
   );

@@ -6,8 +6,9 @@ import { useLoad } from "../lib/useLoad";
 import { formatNumber } from "../lib/format";
 import { FOLLOW_UP } from "../lib/meta";
 import { Async, Button, Dialog, Field, Input, Select, Switch, Textarea, useAction, useToast } from "./ui";
+import { tr } from "../lib/i18n";
 
-const COUNTS = [["membersCount", "Membros"], ["visitorsCount", "Visitantes"], ["childrenCount", "Crianças"], ["decisionsCount", "Decisões"], ["followUpCount", "Acompanhamentos"]];
+const COUNTS = [["membersCount", tr("Membros")], ["visitorsCount", tr("Visitantes")], ["childrenCount", tr("Crianças")], ["decisionsCount", tr("Decisões")], ["followUpCount", tr("Acompanhamentos")]];
 const VISITOR = { name: "", phone: "", email: "", neighborhood: "", howKnewChurch: "", firstVisit: false, wantsContact: false, followUpStatus: "NOT_REQUESTED", notes: "" };
 
 function Form({ report, event, onClose, onSaved }) {
@@ -22,7 +23,7 @@ function Form({ report, event, onClose, onSaved }) {
   const setV = (i, patch) => setF((s) => ({ ...s, visitors: s.visitors.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
 
   const save = () => {
-    if (f.visitors.length > n("visitorsCount")) return toast("Há mais visitantes identificados do que o total de visitantes.", "error");
+    if (f.visitors.length > n("visitorsCount")) return toast(tr("Há mais visitantes identificados do que o total de visitantes."), "error");
     return run(async () => {
       await api(`/churches/${churchId}/events/${event.id}/statistics`, { method: "PATCH", body: {
         ...f, ...Object.fromEntries(COUNTS.map(([k]) => [k, n(k)])),
@@ -31,38 +32,38 @@ function Form({ report, event, onClose, onSaved }) {
       } });
       onSaved?.();
       onClose();
-    }, "Resultados salvos.");
+    }, tr("Resultados salvos."));
   };
 
   return (
-    <Dialog title={`Resultados: ${event.title}`} size="wide" onClose={onClose} onSubmit={save}
-      footer={<><Button variant="outline" onClick={onClose}>Cancelar</Button><Button type="submit" loading={busy}>Salvar resultados</Button></>}>
+    <Dialog title={tr("Resultados: {0}", event.title)} size="wide" onClose={onClose} onSubmit={save}
+      footer={<><Button variant="outline" onClick={onClose}>{tr("Cancelar")}</Button><Button type="submit" loading={busy}>{tr("Salvar resultados")}</Button></>}>
       <div className="stack lg">
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}>
           {COUNTS.map(([k, label]) => <Field key={k} label={label}><Input type="number" min={0} max={1000000} step={1} required value={f[k]} onValue={(v) => setF({ ...f, [k]: v })} /></Field>)}
         </div>
-        <p>Total de presentes: <b>{formatNumber(n("membersCount") + n("visitorsCount") + n("childrenCount"))}</b></p>
+        <p>{tr("Total de presentes:")} <b>{formatNumber(n("membersCount") + n("visitorsCount") + n("childrenCount"))}</b></p>
         <section className="stack">
-          <h3>Visitantes identificados ({f.visitors.length})</h3>
+          <h3>{tr("Visitantes identificados ({0})", f.visitors.length)}</h3>
           {f.visitors.map((v, i) => (
             <fieldset key={i} className="card pad" style={{ padding: 16, boxShadow: "none" }}>
-              <legend className="sr-only">Visitante {i + 1}</legend>
+              <legend className="sr-only">{tr("Visitante {0}", i + 1)}</legend>
               <div className="form-grid">
-                <Field className="s4" label="Nome"><Input required maxLength={120} value={v.name} onValue={(x) => setV(i, { name: x })} /></Field>
-                <Field className="s4" label="Telefone"><Input maxLength={40} value={v.phone} onValue={(x) => setV(i, { phone: x })} /></Field>
-                <Field className="s4" label="E-mail"><Input type="email" value={v.email} onValue={(x) => setV(i, { email: x })} /></Field>
-                <Field className="s6" label="Bairro"><Input value={v.neighborhood} onValue={(x) => setV(i, { neighborhood: x })} /></Field>
-                <Field className="s6" label="Como conheceu a igreja"><Input value={v.howKnewChurch} onValue={(x) => setV(i, { howKnewChurch: x })} /></Field>
-                <div className="s4"><Switch label="Primeira visita" checked={v.firstVisit} onValue={(x) => setV(i, { firstVisit: x })} /></div>
-                <div className="s4"><Switch label="Quer contato" checked={v.wantsContact} onValue={(x) => setV(i, { wantsContact: x, followUpStatus: x ? "PENDING" : "NOT_REQUESTED" })} /></div>
-                {v.wantsContact && <Field className="s4" label="Acompanhamento"><Select value={v.followUpStatus} onValue={(x) => setV(i, { followUpStatus: x })}>{Object.entries(FOLLOW_UP).filter(([k]) => k !== "NOT_REQUESTED").map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select></Field>}
+                <Field className="s4" label={tr("Nome")}><Input required maxLength={120} value={v.name} onValue={(x) => setV(i, { name: x })} /></Field>
+                <Field className="s4" label={tr("Telefone")}><Input maxLength={40} value={v.phone} onValue={(x) => setV(i, { phone: x })} /></Field>
+                <Field className="s4" label={tr("E-mail")}><Input type="email" value={v.email} onValue={(x) => setV(i, { email: x })} /></Field>
+                <Field className="s6" label={tr("Bairro")}><Input value={v.neighborhood} onValue={(x) => setV(i, { neighborhood: x })} /></Field>
+                <Field className="s6" label={tr("Como conheceu a igreja")}><Input value={v.howKnewChurch} onValue={(x) => setV(i, { howKnewChurch: x })} /></Field>
+                <div className="s4"><Switch label={tr("Primeira visita")} checked={v.firstVisit} onValue={(x) => setV(i, { firstVisit: x })} /></div>
+                <div className="s4"><Switch label={tr("Quer contato")} checked={v.wantsContact} onValue={(x) => setV(i, { wantsContact: x, followUpStatus: x ? "PENDING" : "NOT_REQUESTED" })} /></div>
+                {v.wantsContact && <Field className="s4" label={tr("Acompanhamento")}><Select value={v.followUpStatus} onValue={(x) => setV(i, { followUpStatus: x })}>{Object.entries(FOLLOW_UP).filter(([k]) => k !== "NOT_REQUESTED").map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select></Field>}
               </div>
-              <Button variant="danger-text" size="sm" icon={mdiTrashCanOutline} onClick={() => setF({ ...f, visitors: f.visitors.filter((_, j) => j !== i) })}>Remover visitante</Button>
+              <Button variant="danger-text" size="sm" icon={mdiTrashCanOutline} onClick={() => setF({ ...f, visitors: f.visitors.filter((_, j) => j !== i) })}>{tr("Remover visitante")}</Button>
             </fieldset>
           ))}
-          <div><Button variant="outline" size="sm" icon={mdiPlus} onClick={() => setF({ ...f, visitorsCount: String(Math.max(n("visitorsCount"), f.visitors.length + 1)), visitors: [...f.visitors, { ...VISITOR }] })}>Adicionar visitante</Button></div>
+          <div><Button variant="outline" size="sm" icon={mdiPlus} onClick={() => setF({ ...f, visitorsCount: String(Math.max(n("visitorsCount"), f.visitors.length + 1)), visitors: [...f.visitors, { ...VISITOR }] })}>{tr("Adicionar visitante")}</Button></div>
         </section>
-        <Field label="Observações"><Textarea maxLength={2000} value={f.notes} onValue={(v) => setF({ ...f, notes: v })} /></Field>
+        <Field label={tr("Observações")}><Textarea maxLength={2000} value={f.notes} onValue={(v) => setF({ ...f, notes: v })} /></Field>
       </div>
     </Dialog>
   );
@@ -71,6 +72,6 @@ function Form({ report, event, onClose, onSaved }) {
 export default function StatisticsDialog(props) {
   const { churchId } = useAuth();
   const state = useLoad(() => api(`/churches/${churchId}/events/${props.event.id}/statistics`), [props.event.id]);
-  if (!state.data) return <Dialog title={`Resultados: ${props.event.title}`} size="wide" onClose={props.onClose}><Async state={state}>{() => null}</Async></Dialog>;
+  if (!state.data) return <Dialog title={tr("Resultados: {0}", props.event.title)} size="wide" onClose={props.onClose}><Async state={state}>{() => null}</Async></Dialog>;
   return <Form {...props} report={state.data.report} />;
 }

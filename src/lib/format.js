@@ -1,3 +1,4 @@
+import { language, localeTag, tr } from "./i18n";
 const pad = (n) => String(n).padStart(2, "0");
 
 // Datas "de calendário" (AAAA-MM-DD) são tratadas sem fuso, para não mudarem de dia.
@@ -13,18 +14,20 @@ export function parseLabel(label, time) {
 
 export function formatDate(label, opts = { day: "2-digit", month: "short", year: "numeric" }) {
   const d = parseLabel(label);
-  return d ? d.toLocaleDateString("pt-BR", opts) : label || "";
+  return d ? d.toLocaleDateString(localeTag, opts) : label || "";
 }
 
 export const formatInstant = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) : "";
+  iso ? new Date(iso).toLocaleDateString(localeTag, { day: "2-digit", month: "short", year: "numeric" }) : "";
 
-export const formatNumber = (n) => Number(n || 0).toLocaleString("pt-BR");
+export const formatNumber = (n) => Number(n || 0).toLocaleString(localeTag);
 
 export function eventWhen(ev) {
   const day = formatDate(ev.dateLabel, { weekday: "short", day: "2-digit", month: "short" });
-  return ev.timeLabel ? `${day} às ${ev.timeLabel}` : day;
+  return ev.timeLabel ? tr("{0} às {1}", day, ev.timeLabel) : day;
 }
+
+export const cellWhen = (c) => (c.meetingDay && c.meetingTime ? tr("{0} às {1}", tr(c.meetingDay), c.meetingTime) : tr(c.meetingDay) || c.meetingTime);
 
 export const isPastEvent = (ev) => {
   const d = parseLabel(ev.dateLabel, ev.timeLabel);
@@ -49,7 +52,7 @@ export const matches = (q, ...fields) => {
 
 export const dedupeById = (list) => [...new Map((list || []).map((x) => [String(x.id), x])).values()];
 
-export const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+export const MONTHS = [tr("Janeiro"), tr("Fevereiro"), tr("Março"), tr("Abril"), tr("Maio"), tr("Junho"), tr("Julho"), tr("Agosto"), tr("Setembro"), tr("Outubro"), tr("Novembro"), tr("Dezembro")];
 
 export function whatsappLink(phone) {
   const d = String(phone || "").replace(/\D/g, "");
@@ -64,9 +67,9 @@ function csvCell(value) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-// Ponto e vírgula e BOM: é o que o Excel em português abre direto.
+// O Excel em inglês separa por vírgula; nos outros idiomas, por ponto e vírgula.
 export function downloadCSV(filename, header, rows) {
-  const text = "\ufeff" + [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n");
+  const text = "\ufeff" + [header, ...rows].map((r) => r.map(csvCell).join(language === "en" ? "," : ";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: filename });
   a.click();

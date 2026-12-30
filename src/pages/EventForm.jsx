@@ -5,20 +5,20 @@ import { useAuth } from "../lib/auth";
 import { api, fetchMembers, fetchMinistries } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { isPastEvent, toISODate } from "../lib/format";
-import { ministryIcon } from "../lib/meta";
+import { DEFAULT_EVENT_ROLE, EVENT_ROLES, ministryIcon, roleText, roleValue } from "../lib/meta";
 import { canManageRepertoires, fetchRepertoires, REPERTOIRE_STATUS } from "../lib/music";
 import { lower } from "../lib/terms";
 import { Async, Avatar, Badge, Banner, Button, Chip, Field, GalleryInput, Icon, IconButton, ImageInput, Input, PageHeader, PersonPicker, Textarea, useAction, useConfirm, useToast } from "../components/ui";
+import { tr } from "../lib/i18n";
 
-const EVENT_ROLES = ["Direção", "Abertura", "Palavra", "Oferta", "Louvor", "Mídia", "Som", "Recepção", "Intercessão", "Apoio"];
-const ASSIGNMENT = { CONFIRMED: ["Confirmou", "#2DBF8A"], DECLINED: ["Recusou", "#E84D4D"], PENDING: ["Sem resposta", "#F5A623"] };
+const ASSIGNMENT = { CONFIRMED: [tr("Confirmou"), "#2DBF8A"], DECLINED: [tr("Recusou"), "#E84D4D"], PENDING: [tr("Sem resposta"), "#F5A623"] };
 
 // O app guarda a escala em "blocks", um bloco por função.
-const toPeople = (blocks) => (Array.isArray(blocks) ? blocks : []).flatMap((b) => (b?.people || []).filter((p) => p?.userId).map((p) => ({ userId: p.userId, name: p.name || "Sem nome", role: p.role || b.title || "" })));
+const toPeople = (blocks) => (Array.isArray(blocks) ? blocks : []).flatMap((b) => (b?.people || []).filter((p) => p?.userId).map((p) => ({ userId: p.userId, name: p.name || tr("Sem nome"), role: roleText(p.role || b.title || "") })));
 function toBlocks(people) {
   const map = new Map();
   for (const p of people) {
-    const role = p.role.trim() || "Participação";
+    const role = roleValue(p.role) || DEFAULT_EVENT_ROLE;
     if (!map.has(role)) map.set(role, []);
     map.get(role).push({ userId: p.userId, name: p.name, role });
   }
@@ -31,11 +31,11 @@ function EventRepertoires({ event }) {
   const state = useLoad(() => fetchRepertoires(churchId, { eventId: event.id }), [churchId, event.id]);
   return (
     <section className="card pad stack">
-      <h2>Repertórios</h2>
+      <h2>{tr("Repertórios")}</h2>
       <Async state={state}>{(list) => <>
-        {list.map((r) => <Link key={r.id} className="row tight strong" to={`/repertorios/${r.id}`}><Icon path={mdiPlaylistMusicOutline} /><span className="grow truncate">{r.title}</span><Badge color={REPERTOIRE_STATUS[r.status].color}>{r.songsCount === 1 ? "1 música" : `${r.songsCount} músicas`}</Badge></Link>)}
-        {!list.length && <p className="muted">Nenhum repertório ligado a este evento.</p>}
-        {canManageRepertoires(me) && <div><Link className="btn outline sm" to={`/repertorios?evento=${event.id}`}><Icon path={mdiPlus} size={18} />Criar repertório</Link></div>}
+        {list.map((r) => <Link key={r.id} className="row tight strong" to={`/repertorios/${r.id}`}><Icon path={mdiPlaylistMusicOutline} /><span className="grow truncate">{r.title}</span><Badge color={REPERTOIRE_STATUS[r.status].color}>{r.songsCount === 1 ? tr("1 música") : tr("{0} músicas", r.songsCount)}</Badge></Link>)}
+        {!list.length && <p className="muted">{tr("Nenhum repertório ligado a este evento.")}</p>}
+        {canManageRepertoires(me) && <div><Link className="btn outline sm" to={`/repertorios?evento=${event.id}`}><Icon path={mdiPlus} size={18} />{tr("Criar repertório")}</Link></div>}
       </>}</Async>
     </section>
   );
@@ -76,8 +76,8 @@ function Form({ event, ministries, members }) {
   const answers = new Map((event?.assignments || []).map((a) => [a.userId, a]));
 
   const save = () => {
-    if (!f.ministryIds.length) return toast(`Escolha pelo menos um item em ${terms.ministries}.`, "error");
-    if (f.visibility === "ministries" && !f.visibleIds.length) return toast("Escolha quem pode ver o evento.", "error");
+    if (!f.ministryIds.length) return toast(tr("Escolha pelo menos um item em {0}.", terms.ministries), "error");
+    if (f.visibility === "ministries" && !f.visibleIds.length) return toast(tr("Escolha quem pode ver o evento."), "error");
     const pick = (ids) => ids.map((id) => ministries.find((m) => m.id === id)).filter(Boolean).map(slim);
     const inTeam = new Set(team.map((p) => p.userId));
     const body = {
@@ -90,12 +90,12 @@ function Form({ event, ministries, members }) {
     return run(async () => {
       await api(event ? `${path}/${event.id}` : path, { method: event ? "PATCH" : "POST", body });
       navigate("/eventos");
-    }, event ? "Evento atualizado." : "Evento criado.");
+    }, event ? tr("Evento atualizado.") : tr("Evento criado."));
   };
 
   const remove = async () => {
-    if (!(await confirm({ title: `Excluir ${event.title}?`, action: "Excluir evento", text: "A escala, as respostas e os resultados deste evento também são apagados. Não dá para desfazer." }))) return;
-    run(async () => { await api(`/churches/${churchId}/events/${event.id}`, { method: "DELETE" }); navigate("/eventos"); }, "Evento excluído.");
+    if (!(await confirm({ title: tr("Excluir {0}?", event.title), action: tr("Excluir evento"), text: tr("A escala, as respostas e os resultados deste evento também são apagados. Não dá para desfazer.") }))) return;
+    run(async () => { await api(`/churches/${churchId}/events/${event.id}`, { method: "DELETE" }); navigate("/eventos"); }, tr("Evento excluído."));
   };
 
   const chips = (key) => (
@@ -104,41 +104,41 @@ function Form({ event, ministries, members }) {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <PageHeader title={event ? "Editar evento" : "Criar evento"} subtitle={event ? null : "Ao salvar, quem pode ver o evento recebe uma notificação no app."}>
-        {event && <Button variant="danger-text" icon={mdiTrashCanOutline} disabled={busy} onClick={remove}>Excluir</Button>}<Link className="btn outline" to="/eventos">Cancelar</Link><Button type="submit" loading={busy} disabled={uploading > 0}>{event ? "Salvar" : "Criar evento"}</Button>
+      <PageHeader title={event ? tr("Editar evento") : tr("Criar evento")} subtitle={event ? null : tr("Ao salvar, quem pode ver o evento recebe uma notificação no app.")}>
+        {event && <Button variant="danger-text" icon={mdiTrashCanOutline} disabled={busy} onClick={remove}>{tr("Excluir")}</Button>}<Link className="btn outline" to="/eventos">{tr("Cancelar")}</Link><Button type="submit" loading={busy} disabled={uploading > 0}>{event ? tr("Salvar") : tr("Criar evento")}</Button>
       </PageHeader>
       <div className="split">
         <div className="stack lg">
           <section className="card pad form-grid">
-            <Field label="Título"><Input required value={f.title} onValue={set("title")} /></Field>
-            <Field className="s6" label="Data"><Input type="date" required value={f.dateLabel} onValue={set("dateLabel")} /></Field>
-            <Field className="s6" label="Horário"><Input type="time" value={f.timeLabel} onValue={set("timeLabel")} /></Field>
-            <Field label="Local"><Input value={f.location} onValue={set("location")} /></Field>
-            <Field label="Descrição"><Textarea value={f.description} onValue={set("description")} /></Field>
+            <Field label={tr("Título")}><Input required value={f.title} onValue={set("title")} /></Field>
+            <Field className="s6" label={tr("Data")}><Input type="date" required value={f.dateLabel} onValue={set("dateLabel")} /></Field>
+            <Field className="s6" label={tr("Horário")}><Input type="time" value={f.timeLabel} onValue={set("timeLabel")} /></Field>
+            <Field label={tr("Local")}><Input value={f.location} onValue={set("location")} /></Field>
+            <Field label={tr("Descrição")}><Textarea value={f.description} onValue={set("description")} /></Field>
           </section>
 
           <section className="card pad stack">
-            <div><h2>{terms.ministries} no evento</h2><p className="muted">Escolha pelo menos um. A equipe toda participa, e você pode desmarcar pessoas.</p></div>
-            {ministries.length ? chips("ministryIds") : <Banner kind="warn" action={<Link className="btn outline sm" to="/ministerios">Cadastrar</Link>}>Cadastre um item em {terms.ministries} antes de criar o evento.</Banner>}
+            <div><h2>{tr("{0} no evento", terms.ministries)}</h2><p className="muted">{tr("Escolha pelo menos um. A equipe toda participa, e você pode desmarcar pessoas.")}</p></div>
+            {ministries.length ? chips("ministryIds") : <Banner kind="warn" action={<Link className="btn outline sm" to="/ministerios">{tr("Cadastrar")}</Link>}>{tr("Cadastre um item em {0} antes de criar o evento.", terms.ministries)}</Banner>}
             {teamError && <Banner kind="error">{teamError}</Banner>}
             {team.length > 0 && (
-              <details><summary className="strong">Participantes da equipe ({team.filter((p) => !f.excluded.includes(p.userId)).length} de {team.length})</summary>
-                {team.map((p) => <label key={p.userId} className="person-line"><input type="checkbox" checked={!f.excluded.includes(p.userId)} onChange={() => toggle("excluded", p.userId)} /><Avatar name={p.name || p.email} url={p.photoUrl} size="xs" /><span className="grow truncate">{p.name || p.email} <span className="muted small">{p.roleName}</span></span></label>)}
+              <details><summary className="strong">{tr("Participantes da equipe ({0} de {1})", team.filter((p) => !f.excluded.includes(p.userId)).length, team.length)}</summary>
+                {team.map((p) => <label key={p.userId} className="person-line"><input type="checkbox" checked={!f.excluded.includes(p.userId)} onChange={() => toggle("excluded", p.userId)} /><Avatar name={p.name || p.email} url={p.photoUrl} size="xs" /><span className="grow truncate">{p.name || p.email} <span className="muted small">{roleText(p.roleName)}</span></span></label>)}
               </details>
             )}
           </section>
 
           <section className="card pad stack">
-            <div><h2>{terms.schedule}</h2><p className="muted">Quem for adicionado recebe uma notificação com a função.</p></div>
-            <PersonPicker people={[...byId.values()].map((m) => ({ ...m, id: m.userId }))} exclude={f.people.map((p) => p.userId)} placeholder="Adicionar pessoa" onPick={(p) => set("people")([...f.people, { userId: p.id, name: p.name, role: "" }])} />
-            <datalist id="funcoes-evento">{EVENT_ROLES.map((r) => <option key={r} value={r} />)}</datalist>
+            <div><h2>{terms.schedule}</h2><p className="muted">{tr("Quem for adicionado recebe uma notificação com a função.")}</p></div>
+            <PersonPicker people={[...byId.values()].map((m) => ({ ...m, id: m.userId }))} exclude={f.people.map((p) => p.userId)} placeholder={tr("Adicionar pessoa")} onPick={(p) => set("people")([...f.people, { userId: p.id, name: p.name, role: "" }])} />
+            <datalist id="funcoes-evento">{EVENT_ROLES.map((r) => <option key={r} value={tr(r)} />)}</datalist>
             {f.people.map((p, i) => {
               const a = ASSIGNMENT[answers.get(p.userId)?.status || "PENDING"];
               return (
                 <div key={i} className="row wrap"><Avatar name={p.name} url={byId.get(p.userId)?.photoUrl} /><div className="grow"><div className="strong truncate">{p.name}</div>{answers.get(p.userId)?.notes && <div className="muted small">{answers.get(p.userId).notes}</div>}</div>
                   {event && <Badge color={a[1]}>{a[0]}</Badge>}
-                  <Input list="funcoes-evento" required style={{ maxWidth: 180 }} aria-label={`Função de ${p.name}`} placeholder="Função" value={p.role} onValue={(role) => set("people")(f.people.map((x, j) => (j === i ? { ...x, role } : x)))} />
-                  <IconButton icon={mdiClose} label={`Remover ${p.name}`} onClick={() => set("people")(f.people.filter((_, j) => j !== i))} /></div>
+                  <Input list="funcoes-evento" required style={{ maxWidth: 180 }} aria-label={tr("Função de {0}", p.name)} placeholder={tr("Função")} value={p.role} onValue={(role) => set("people")(f.people.map((x, j) => (j === i ? { ...x, role } : x)))} />
+                  <IconButton icon={mdiClose} label={tr("Remover {0}", p.name)} onClick={() => set("people")(f.people.filter((_, j) => j !== i))} /></div>
               );
             })}
           </section>
@@ -146,16 +146,16 @@ function Form({ event, ministries, members }) {
 
         <aside className="stack lg">
           <section className="card pad stack">
-            <h2>Quem pode ver</h2>
-            <div className="chips"><Chip active={f.visibility === "all"} onClick={() => set("visibility")("all")}>Toda a igreja</Chip><Chip active={f.visibility === "ministries"} onClick={() => set("visibility")("ministries")}>Só {lower(terms.ministries)}</Chip></div>
-            {f.visibility === "ministries" && <>{chips("visibleIds")}<Banner kind="warn">Se você não fizer parte de um dos escolhidos, este evento também deixa de aparecer para você.</Banner></>}
+            <h2>{tr("Quem pode ver")}</h2>
+            <div className="chips"><Chip active={f.visibility === "all"} onClick={() => set("visibility")("all")}>{tr("Toda a igreja")}</Chip><Chip active={f.visibility === "ministries"} onClick={() => set("visibility")("ministries")}>{tr("Só {0}", lower(terms.ministries))}</Chip></div>
+            {f.visibility === "ministries" && <>{chips("visibleIds")}<Banner kind="warn">{tr("Se você não fizer parte de um dos escolhidos, este evento também deixa de aparecer para você.")}</Banner></>}
           </section>
           {event && <EventRepertoires event={event} />}
           <section className="card pad stack">
-            <ImageInput label="Capa" value={f.coverImageUrl} onValue={set("coverImageUrl")} onBusy={onBusy} />
-            <GalleryInput label="Galeria" value={f.galleryUrls} onValue={set("galleryUrls")} onBusy={onBusy} />
+            <ImageInput label={tr("Capa")} value={f.coverImageUrl} onValue={set("coverImageUrl")} onBusy={onBusy} />
+            <GalleryInput label={tr("Galeria")} value={f.galleryUrls} onValue={set("galleryUrls")} onBusy={onBusy} />
           </section>
-          {event && isPastEvent(event) && <Banner>Evento realizado. Registre os resultados na lista de eventos realizados.</Banner>}
+          {event && isPastEvent(event) && <Banner>{tr("Evento realizado. Registre os resultados na lista de eventos realizados.")}</Banner>}
         </aside>
       </div>
     </form>
@@ -169,5 +169,5 @@ export default function EventForm() {
     const [event, ministries, members] = await Promise.all([id ? api(`/churches/${churchId}/events/${id}`) : null, fetchMinistries(churchId), fetchMembers()]);
     return { event, ministries, members };
   }, [id, churchId]);
-  return <><Link className="back" to="/eventos"><Icon path={mdiChevronLeft} size={18} />Eventos</Link><Async state={state}>{(d) => <Form key={id || "novo"} {...d} />}</Async></>;
+  return <><Link className="back" to="/eventos"><Icon path={mdiChevronLeft} size={18} />{tr("Eventos")}</Link><Async state={state}>{(d) => <Form key={id || "novo"} {...d} />}</Async></>;
 }
