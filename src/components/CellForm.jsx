@@ -43,8 +43,8 @@ export default function CellForm({ cell, onClose, onSaved }) {
         <div className="form-grid">
           <Field className="s8" label={tr("Nome")}><Input required minLength={2} value={f.name} onValue={set("name")} /></Field>
           <Field className="s4" label={tr("Tipo")}><Select value={f.type} onValue={set("type")}><option value="">{tr("Não definido")}</option>{options(CELL_TYPES, f.type).map((t) => <option key={t} value={t}>{tr(t)}</option>)}</Select></Field>
-          <Field className="s6" label={terms.cellLeader}><Select value={f.leader} onValue={set("leader")}><option value="">{tr("Não definido")}</option>{people.map((p) => <option key={p.id} value={personId(p)}>{p.name}</option>)}</Select></Field>
-          <Field className="s6" label={tr("Vice ({0})", lower(terms.cellLeader))}><Select value={f.vice} onValue={set("vice")}><option value="">{tr("Não definido")}</option>{people.map((p) => <option key={p.id} value={personId(p)}>{p.name}</option>)}</Select></Field>
+          <Field className="s6" label={terms.cellLeader}><Select value={f.leader} onValue={set("leader")}><option value="">{tr("Não definido")}</option>{people.filter((p) => !p.isMinor).map((p) => <option key={p.id} value={personId(p)}>{p.name}</option>)}</Select></Field>
+          <Field className="s6" label={tr("Vice ({0})", lower(terms.cellLeader))}><Select value={f.vice} onValue={set("vice")}><option value="">{tr("Não definido")}</option>{people.filter((p) => !p.isMinor).map((p) => <option key={p.id} value={personId(p)}>{p.name}</option>)}</Select></Field>
           <Field className="s6" label={tr("Dia ({0})", lower(terms.cellMeeting))}><Select value={f.meetingDay} onValue={set("meetingDay")}><option value="">{tr("Não definido")}</option>{options(WEEK_DAYS, f.meetingDay).map((d) => <option key={d} value={d}>{tr(d)}</option>)}</Select></Field>
           <Field className="s6" label={tr("Horário")}><Input type="time" value={f.meetingTime} onValue={set("meetingTime")} /></Field>
           <Field label={tr("Descrição")}><Textarea value={f.description} onValue={set("description")} /></Field>

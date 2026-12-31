@@ -12,6 +12,7 @@ export default function Help() {
   const message = encodeURIComponent(tr("Olá! Preciso de ajuda com o ChurchApp.\n\nNome: {0}\nE-mail: {1}", me.name, me.email));
   const faq = [
     [tr("Como as pessoas entram na igreja?"), tr("Em Membros, clique em Convidar pessoas e envie o código. A pessoa baixa o app, cria a conta e digita o código. Se a aprovação estiver ligada em Dados da igreja, o pedido aparece para você liberar.")],
+    [tr("Como cadastro quem não tem celular ou conta?"), tr("Em Membros, clique em Cadastrar sem conta. A pessoa pode participar de células e ter presença marcada. Para menores de 18 anos, informe o responsável. Se ela criar uma conta depois, abra o cadastro e junte os dois.")],
     [tr("Como coloco alguém em uma célula?"), tr("Abra {0}, entre no cadastro e use a busca em Participantes.", terms.cells)],
     [tr("Como confirmo minha presença em um evento?"), tr("Abra Minhas escalas, no menu, e escolha Confirmar ou Recusar. Os responsáveis são avisados.")],
     [tr("Como dou acesso para outra pessoa administrar?"), tr("Em Membros, abra a pessoa e mude o nível de acesso para Administrador. Em Ajustes finos dá para ligar ou desligar cada permissão.")],

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  mdiAccountCancelOutline, mdiAccountClockOutline, mdiAccountGroupOutline, mdiAccountOffOutline, mdiCakeVariantOutline, mdiCheck, mdiClose, mdiDownload, mdiShareVariantOutline, mdiWhatsapp,
+  mdiAccountCancelOutline, mdiAccountClockOutline, mdiAccountGroupOutline, mdiAccountOffOutline, mdiAccountPlusOutline, mdiCakeVariantOutline, mdiCheck, mdiClose, mdiDownload, mdiShareVariantOutline, mdiWhatsapp,
 } from "@mdi/js";
 import { useAuth } from "../lib/auth";
 import { api, fetchMembers } from "../lib/api";
@@ -12,6 +12,7 @@ import { lower, lowerMonth } from "../lib/terms";
 import {
   Async, Avatar, Badge, Banner, Button, Chip, Dialog, Empty, Icon, PageHeader, RoleBadge, Search, Select, Switch, Tabs, useAction, useConfirm,
 } from "../components/ui";
+import PersonForm from "../components/PersonForm";
 import ShareDialog from "../components/ShareDialog";
 import { language, tr } from "../lib/i18n";
 
@@ -89,6 +90,8 @@ function MemberDialog({ member, onClose, onSaved }) {
   );
 }
 
+const NO_ACCOUNT = "sem-conta";
+
 function Active({ state }) {
   const { terms } = useAuth();
   const [q, setQ] = useState("");
@@ -96,14 +99,14 @@ function Active({ state }) {
   const [selected, setSelected] = useState(null);
   return (
     <Async state={state}>{(all) => {
-      const list = all.filter((m) => (!role || m.role === role) && matches(q, m.name, m.email, m.phone));
+      const list = all.filter((m) => (!role || (role === NO_ACCOUNT ? !m.userId : !!m.userId && m.role === role)) && matches(q, m.name, m.email, m.phone));
       const exportCSV = () => downloadCSV(`membros-${todayISO()}.csv`, [tr("Nome"), "E-mail", tr("Telefone"), tr("Nascimento"), tr("Nível de acesso")],
-        list.map((m) => [m.name, m.email, m.phone, birthdayText(m.birthday), ROLE_META[m.role].label]));
+        list.map((m) => [m.name, m.email, m.phone, birthdayText(m.birthday), m.userId ? ROLE_META[m.role].label : tr("Sem conta no app")]));
       return (
         <>
           <div className="toolbar">
             <Search value={q} onValue={setQ} placeholder={tr("Buscar por nome, e-mail ou telefone")} />
-            <Select value={role} onValue={setRole} aria-label={tr("Nível de acesso")}><option value="">{tr("Todos os níveis")}</option>{Object.entries(ROLE_META).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</Select>
+            <Select value={role} onValue={setRole} aria-label={tr("Nível de acesso")}><option value="">{tr("Todos os níveis")}</option>{Object.entries(ROLE_META).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}<option value={NO_ACCOUNT}>{tr("Sem conta no app")}</option></Select>
             <Button variant="outline" icon={mdiDownload} disabled={!list.length} onClick={exportCSV}>{tr("Exportar planilha")}</Button>
             <span className="muted small" role="status">{tr("Mostrando {0} de {1}", list.length, all.length)}</span>
           </div>
@@ -113,16 +116,17 @@ function Active({ state }) {
                 <thead><tr><th>{tr("Nome")}</th><th>{tr("Telefone")}</th><th>{tr("Nascimento")}</th><th>{tr("Acesso")}</th></tr></thead>
                 <tbody>
                   {list.map((m) => (
-                    <tr key={m.id} className={m.userId ? "click" : ""} onClick={() => m.userId && setSelected(m)}>
-                      <td><div className="row"><Avatar name={m.name} url={m.photoUrl} /><div style={{ minWidth: 0 }}>{m.userId ? <button type="button" className="link-cell">{m.name}</button> : <span className="strong">{m.name}</span>}<div className="muted small">{m.email || tr("Sem conta no app")}</div></div></div></td>
-                      <td><Phone phone={m.phone} /></td><td>{birthdayText(m.birthday) || <span className="muted">{tr("Não informado")}</span>}</td><td><RoleBadge role={m.role} /></td>
+                    <tr key={m.id} className="click" onClick={() => setSelected(m)}>
+                      <td><div className="row"><Avatar name={m.name} url={m.photoUrl} /><div style={{ minWidth: 0 }}><button type="button" className="link-cell">{m.name}</button><div className="muted small">{m.email || (m.isMinor ? tr("Menor de 18 anos") : "")}</div></div></div></td>
+                      <td><Phone phone={m.phone} /></td><td>{birthdayText(m.birthday) || <span className="muted">{tr("Não informado")}</span>}</td><td>{m.userId ? <RoleBadge role={m.role} /> : <Badge color="#9198B5" icon={mdiAccountOffOutline}>{tr("Sem conta no app")}</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : <Empty icon={mdiAccountGroupOutline} title={tr("Ninguém encontrado")}>{tr("Tente outro nome ou limpe o filtro de {0}.", lower(terms.members))}</Empty>}
-          {selected && <MemberDialog key={selected.id} member={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); state.reload(); }} />}
+          {selected && !selected.userId && <PersonForm key={selected.id} person={selected} people={all} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); state.reload(); }} />}
+          {selected?.userId && <MemberDialog key={selected.id} member={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); state.reload(); }} />}
         </>
       );
     }}</Async>
@@ -185,7 +189,7 @@ function Birthdays({ state }) {
                   <Badge color={m.b.day === now.getDate() && month === now.getMonth() + 1 ? "#E84D4D" : "#4158D0"} icon={mdiCakeVariantOutline}>{tr("Dia {0}", m.b.day)}</Badge></li>
               ))}
             </ul>
-          ) : <Empty icon={mdiCakeVariantOutline} title={tr("Nenhum aniversário em {0}", lowerMonth(MONTHS[month - 1]))}>{tr("Só aparece quem informou a data de nascimento no app.")}</Empty>}
+          ) : <Empty icon={mdiCakeVariantOutline} title={tr("Nenhum aniversário em {0}", lowerMonth(MONTHS[month - 1]))}>{tr("Só aparece quem tem a data de nascimento no cadastro.")}</Empty>}
         </>
       );
     }}</Async>
@@ -195,6 +199,7 @@ function Birthdays({ state }) {
 export default function Members() {
   const { churchId, church, terms } = useAuth();
   const [inviting, setInviting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const tab = params.get("aba") || "ativos";
   const members = useLoad(fetchMembers, [churchId]);
@@ -203,12 +208,13 @@ export default function Members() {
   const invite = tr("Venha fazer parte da {0} no ChurchApp! Baixe o app, crie sua conta e entre com o código da igreja: {1}", church.name, church.slug);
   return (
     <>
-      <PageHeader title={terms.members} subtitle={tr("As pessoas entram pelo app, com o código da igreja ou pela busca.")}>
-        <Badge>{tr("Código: {0}", church.slug)}</Badge><Button icon={mdiShareVariantOutline} onClick={() => setInviting(true)}>{tr("Convidar pessoas")}</Button>
+      <PageHeader title={terms.members} subtitle={tr("As pessoas entram pelo app ou são cadastradas aqui, se não tiverem conta.")}>
+        <Badge>{tr("Código: {0}", church.slug)}</Badge><Button variant="outline" icon={mdiAccountPlusOutline} disabled={!members.data} onClick={() => setAdding(true)}>{tr("Cadastrar sem conta")}</Button><Button icon={mdiShareVariantOutline} onClick={() => setInviting(true)}>{tr("Convidar pessoas")}</Button>
       </PageHeader>
       <Tabs label={terms.members} value={tab} onValue={(aba) => setParams({ aba }, { replace: true })}
         items={[{ id: "ativos", label: tr("Ativos") }, { id: "pedidos", label: tr("Pedidos de entrada"), count: pending.data?.length }, { id: "aniversarios", label: tr("Aniversariantes") }, { id: "bloqueados", label: tr("Bloqueados") }]} />
       {tab === "pedidos" ? <Requests state={pending} onChange={() => { pending.reload(); members.reload(); }} /> : tab === "bloqueados" ? <Blocked state={blocked} onChange={() => { blocked.reload(); members.reload(); }} /> : tab === "aniversarios" ? <Birthdays state={members} /> : <Active state={members} />}
+      {adding && <PersonForm people={members.data} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); members.reload(); }} />}
       {inviting && <ShareDialog title={tr("Convidar pessoas")} text={invite} onClose={() => setInviting(false)} />}
     </>
   );

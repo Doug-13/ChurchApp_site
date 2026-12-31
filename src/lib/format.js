@@ -42,6 +42,15 @@ export function birthdayParts(iso) {
   return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear() };
 }
 
+// Idade a partir de AAAA-MM-DD, ou null sem data.
+export function ageFrom(label) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(label || "");
+  if (!m) return null;
+  const now = new Date();
+  const hadBirthday = pad(now.getMonth() + 1) + pad(now.getDate()) >= m[2] + m[3];
+  return now.getFullYear() - +m[1] - (hadBirthday ? 0 : 1);
+}
+
 export const normalize = (s) =>
   String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 

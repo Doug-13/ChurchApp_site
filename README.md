@@ -6,7 +6,7 @@ Site para o responsável ou administrador da igreja fazer a gestão pelo computa
 
 - **Painel**: números da igreja, pedidos de entrada, próximos eventos, avisos e aniversariantes
 - **Relatórios**: presença, visitantes e decisões por mês, com exportação para planilha
-- **Membros**: busca, aprovação de pedidos, convite, nível de acesso, bloqueio e desbloqueio, aniversariantes e exportação
+- **Membros**: cadastro de pessoas sem conta no app, busca, aprovação de pedidos, convite, nível de acesso, bloqueio e desbloqueio, aniversariantes e exportação
 - **Células**: cadastro, participantes e presença nas reuniões
 - **Ministérios**: cadastro, equipe e função de cada pessoa
 - **Eventos**: cadastro, escala, quem pode ver, fotos e resultados
