@@ -4,6 +4,7 @@ import Layout from "./components/Layout";
 import { Button, ErrorBanner, Loading } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import Churches, { ChurchGate } from "./pages/Churches";
+import Consent from "./pages/Consent";
 import Login from "./pages/Login";
 import { tr } from "./lib/i18n";
 
@@ -35,6 +36,7 @@ export default function App() {
   if (status === "loading") return <Centered><Loading text={tr("Abrindo o painel...")} /></Centered>;
   if (status === "signed-out") return <Login />;
   if (status === "error") return <Centered><ErrorBanner error={error} onRetry={reload} /><Button variant="outline" onClick={signOut}>{tr("Sair")}</Button></Centered>;
+  if (status === "consent") return <Consent />;
   if (status === "denied") return <ChurchGate />;
   return (
     <Routes key={churchId}>

@@ -958,4 +958,12 @@ export default {
   "sua igreja": "tu iglesia",
   "Você já participa": "Ya participas",
   "Pedido enviado": "Solicitud enviada",
+  "Li e aceito os Termos de Uso e a Política de Privacidade.": "He leído y acepto los Términos de uso y la Política de privacidad.",
+  "Termos de uso": "Términos de uso",
+  "Política de privacidade": "Política de privacidad",
+  "Autorizo o ChurchApp a registrar minha participação na igreja que eu escolher. Esse dado pode revelar minha religião.": "Autorizo a ChurchApp a registrar mi participación en la iglesia que yo elija. Este dato puede revelar mi religión.",
+  "Antes de continuar": "Antes de continuar",
+  "Precisamos do seu aceite para você usar o ChurchApp. Leia os textos e marque as duas opções.": "Necesitamos tu aceptación para que uses ChurchApp. Lee los textos y marca las dos casillas.",
+  "Aceitar e continuar": "Aceptar y continuar",
+  "Os termos foram atualizados. Abra o app de novo para ler a versão atual.": "Los términos se actualizaron. Vuelve a abrir la app para leer la versión actual.",
 };

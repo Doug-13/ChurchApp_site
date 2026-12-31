@@ -5,6 +5,7 @@ import {
 import { auth } from "./firebase";
 import { api } from "./api";
 import { buildTerms } from "./terms";
+import { LEGAL_READY } from "./legal";
 import { tr } from "./i18n";
 
 const Ctx = createContext(null);
@@ -31,7 +32,7 @@ export const authErrorMessage = (e) => FIREBASE_ERRORS[e?.code] || tr("Não foi 
 export const isPopupCancel = (e) => ["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(e?.code);
 
 export function AuthProvider({ children }) {
-  // status: loading | signed-out | error | denied | ready
+  // status: loading | signed-out | error | consent | denied | ready
   const [state, setState] = useState({ status: "loading" });
   const registering = useRef(false);
 
@@ -39,6 +40,11 @@ export function AuthProvider({ children }) {
     setState((s) => (s.status === "ready" ? s : { status: "loading" }));
     try {
       const me = await api("/users/me");
+      // Só quando o servidor pede: falta aceitar a versão atual dos termos.
+      if (me.consent && !me.consent.acceptedAt) {
+        setState({ status: "consent", me });
+        return;
+      }
       const churches = (await api("/churches/mine")).filter((c) => c.myStatus === "ACTIVE" && isManager(c.myRole));
       if (!me.activeChurchId || !isManager(me.membership?.role)) {
         setState({ status: "denied", me, churches });
@@ -64,6 +70,12 @@ export function AuthProvider({ children }) {
     await load();
   }, [load]);
 
+  const consentVersion = state.me?.consent?.version;
+  const acceptTerms = useCallback(async () => {
+    await api("/users/me/consent", { method: "POST", body: { version: consentVersion } });
+    await load();
+  }, [load, consentVersion]);
+
   const register = useCallback(async (name, email, password) => {
     // Segura a abertura do painel até o nome estar salvo na conta nova.
     registering.current = true;
@@ -71,6 +83,11 @@ export function AuthProvider({ children }) {
       const { user } = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       await updateProfile(user, { displayName: name.trim() }).catch(() => {});
       await api("/users/me", { method: "PATCH", body: { name: name.trim() } }).catch(() => {});
+      // O formulário só envia com o aceite marcado. Se não gravar, a tela de aceite pede de novo.
+      if (LEGAL_READY) {
+        const { consent } = await api("/users/me").catch(() => ({}));
+        if (consent && !consent.acceptedAt) await api("/users/me/consent", { method: "POST", body: { version: consent.version } }).catch(() => {});
+      }
     } finally {
       registering.current = false;
     }
@@ -85,13 +102,14 @@ export function AuthProvider({ children }) {
       terms: buildTerms(state.church?.terminology),
       reload: load,
       switchChurch,
+      acceptTerms,
       register,
       signIn: (email, password) => signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password),
       signInGoogle: () => signInWithPopup(auth, new GoogleAuthProvider()),
       resetPassword: (email) => sendPasswordResetEmail(auth, email.trim().toLowerCase()),
       signOut: () => signOut(auth),
     }),
-    [state, load, switchChurch, register],
+    [state, load, switchChurch, acceptTerms, register],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

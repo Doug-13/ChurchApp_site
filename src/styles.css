@@ -296,6 +296,10 @@ dialog .strip { height: 4px; background: var(--c, var(--brand)); flex: none; }
 .info dd { margin: 2px 0 0; font-weight: 600; }
 summary { cursor: pointer; padding: 6px 0; }
 input[type="checkbox"]:not([role="switch"]) { width: 18px; height: 18px; accent-color: var(--brand); flex: none; }
+.consent { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: grid; gap: 12px; font-size: 13px; font-weight: 600; }
+.consent label { display: flex; gap: 10px; cursor: pointer; }
+.consent-links { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.consent-links { display: flex; flex-wrap: wrap; gap: 16px; padding-left: 28px; }
 
 /* Louvor */
 .song-cover { width: 64px; height: 42px; border-radius: 10px; flex: none; overflow: hidden; display: grid; place-items: center; background: var(--brand-light); color: var(--brand-text); }
