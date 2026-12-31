@@ -4,7 +4,6 @@ import { authErrorMessage, isPopupCancel, useAuth } from "../lib/auth";
 import ConsentChecks from "../components/ConsentChecks";
 import LanguageSelect from "../components/LanguageSelect";
 import { Banner, Button, Field, Input } from "../components/ui";
-import { LEGAL_READY } from "../lib/legal";
 import { tr } from "../lib/i18n";
 
 const TEXT = {
@@ -71,7 +70,7 @@ export default function Login() {
             {mode === "register" && <Field label={tr("Seu nome")}><Input required maxLength={120} autoComplete="name" value={name} onValue={setName} /></Field>}
             <Field label={tr("E-mail")}><Input type="email" required autoComplete="username" value={email} onValue={setEmail} /></Field>
             {mode !== "reset" && <Field label={tr("Senha")} hint={mode === "register" ? tr("Pelo menos 6 caracteres.") : null}><Input type="password" required minLength={mode === "register" ? 6 : undefined} autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onValue={setPassword} /></Field>}
-            {mode === "register" && LEGAL_READY && <ConsentChecks />}
+            {mode === "register" && <ConsentChecks />}
             <Button type="submit" loading={busy}>{TEXT[mode][2]}</Button>
             {mode === "login" ? (
               <>

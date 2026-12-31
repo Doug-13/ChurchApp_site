@@ -5,7 +5,6 @@ import {
 import { auth } from "./firebase";
 import { api } from "./api";
 import { buildTerms } from "./terms";
-import { LEGAL_READY } from "./legal";
 import { tr } from "./i18n";
 
 const Ctx = createContext(null);
@@ -84,10 +83,8 @@ export function AuthProvider({ children }) {
       await updateProfile(user, { displayName: name.trim() }).catch(() => {});
       await api("/users/me", { method: "PATCH", body: { name: name.trim() } }).catch(() => {});
       // O formulário só envia com o aceite marcado. Se não gravar, a tela de aceite pede de novo.
-      if (LEGAL_READY) {
-        const { consent } = await api("/users/me").catch(() => ({}));
-        if (consent && !consent.acceptedAt) await api("/users/me/consent", { method: "POST", body: { version: consent.version } }).catch(() => {});
-      }
+      const { consent } = await api("/users/me").catch(() => ({}));
+      if (consent && !consent.acceptedAt) await api("/users/me/consent", { method: "POST", body: { version: consent.version } }).catch(() => {});
     } finally {
       registering.current = false;
     }

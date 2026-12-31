@@ -1,0 +1,31 @@
+/* Páginas públicas de privacidade e termos, conforme o Design Manual (v1.0). */
+:root { --brand: #4158d0; --bg: #f5f6fa; --card: #fff; --text: #1a2366; --border: #e4e6f0; --soft: #eef0fa; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --brand: #8fa0ff; --bg: #0d1128; --card: #151a38; --text: #f1f3ff; --border: #262d5c; --soft: #232b57; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: var(--bg); color: var(--text); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overflow-wrap: break-word; }
+header, main, footer { max-width: 800px; margin: 0 auto; }
+header a { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-size: 18px; font-weight: 700; text-decoration: none; }
+header img { object-fit: contain; }
+main { margin: 20px auto; padding: 40px; background: var(--card); border: 1px solid var(--border); border-radius: 28px; }
+h1 { margin: 0 0 16px; font-size: 32px; line-height: 1.2; }
+h2 { margin: 40px 0 12px; font-size: 22px; line-height: 1.3; scroll-margin-top: 24px; }
+h3 { margin: 28px 0 8px; font-size: 17px; }
+p, ul { margin: 0 0 16px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 8px; }
+a { color: var(--brand); }
+a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+.table { margin: 0 0 20px; overflow-x: auto; border: 1px solid var(--border); border-radius: 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 12px 16px; text-align: left; vertical-align: top; }
+th { background: var(--soft); }
+td { border-top: 1px solid var(--border); }
+footer { text-align: center; }
+@media (max-width: 600px) {
+  main { padding: 28px 20px; border-radius: 20px; }
+  h1 { font-size: 27px; }
+  h2 { font-size: 20px; }
+  th, td { padding: 10px 12px; }
+}

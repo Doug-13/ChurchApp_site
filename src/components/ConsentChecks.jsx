@@ -9,8 +9,8 @@ export default function ConsentChecks() {
     <div className="consent">
       <label><input type="checkbox" required /><span>{tr("Li e aceito os Termos de Uso e a Política de Privacidade.")}</span></label>
       <div className="consent-links">
-        {TERMS_URL && <a href={TERMS_URL} target="_blank" rel="noreferrer">{tr("Termos de uso")}</a>}
-        {PRIVACY_URL && <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{tr("Política de privacidade")}</a>}
+        <a href={TERMS_URL} target="_blank" rel="noreferrer">{tr("Termos de uso")}</a>
+        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">{tr("Política de privacidade")}</a>
       </div>
       <label><input type="checkbox" required /><span>{tr("Autorizo o ChurchApp a registrar minha participação na igreja que eu escolher. Esse dado pode revelar minha religião.")}</span></label>
     </div>
